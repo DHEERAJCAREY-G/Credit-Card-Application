@@ -111,7 +111,7 @@ function SignupPage() {
           name="fullName"
           type="text"
           autoComplete="name"
-          placeholder="Jordan Patel"
+          placeholder="Priya Nair"
           value={values.fullName}
           onChange={handleChange}
           error={errors.fullName}
@@ -124,7 +124,7 @@ function SignupPage() {
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="you@example.in"
           value={values.email}
           onChange={handleChange}
           error={errors.email}
@@ -133,16 +133,16 @@ function SignupPage() {
         />
 
         <Input
-          label="Mobile number"
+          label="Mobile number (+91)"
           name="mobile"
           type="tel"
           autoComplete="tel"
-          placeholder="+1 (555) 010-2040"
+          placeholder="+91 98765 43210"
           value={values.mobile}
           onChange={handleChange}
           error={errors.mobile}
           leftIcon={<Phone size={16} />}
-          hint="Used for application status notifications."
+          hint="Enter your 10-digit Indian mobile number for application updates."
           required
         />
 

@@ -2,7 +2,7 @@ export const BRAND = {
   name: 'NIVORA',
   tagline: 'Intelligent Credit. Elevated Banking.',
   description:
-    'A modern credit card application platform delivering transparent eligibility assessments, instant status visibility, and bank-grade protection.',
+    'A simple and secure credit card platform built for India. Apply online, track your application, and manage your cards in one place.',
 }
 
 export const ROUTES = {
@@ -21,8 +21,9 @@ export const ROUTES = {
 }
 
 /**
- * Card product catalog aligned strictly with project business rules.
- * Final eligibility and credit scoring are always determined by the backend.
+ * Card product catalog aligned strictly with existing project numeric rules.
+ * Currency symbol localized to ₹ (INR); final thresholds and limits must be
+ * confirmed with the Spring Boot backend team before production launch.
  */
 export const CARD_PRODUCTS = [
   {
@@ -31,18 +32,18 @@ export const CARD_PRODUCTS = [
     tier: 'Platinum',
     scoreLabel: 'Score 500',
     limitAmount: 40000,
-    limitDisplay: '$40,000',
-    eligibilityNote: 'Typically for annual income above $200,000',
-    tagline: 'Flagship metal card built for global spending power.',
+    limitDisplay: '₹40,000',
+    eligibilityNote: 'Typically for yearly income above ₹2,00,000 (demo estimate)',
+    tagline: 'Our top card with a higher spending limit and priority support.',
     featured: true,
     accent: 'platinum',
     network: 'VISA SIGNATURE',
     sampleLastFour: '4829',
     benefits: [
-      'Credit limit up to $40,000',
-      'Priority application review and onboarding',
-      'Enhanced global fraud monitoring & zero liability',
-      'Dedicated digital concierge & instant card controls',
+      'Credit limit up to ₹40,000',
+      'Faster application review and onboarding',
+      'Round-the-clock safety alerts against unusual spending',
+      'Simple card controls and quick PIN setup',
     ],
   },
   {
@@ -51,18 +52,18 @@ export const CARD_PRODUCTS = [
     tier: 'Gold',
     scoreLabel: 'Score 300',
     limitAmount: 20000,
-    limitDisplay: '$20,000',
-    eligibilityNote: 'Typically for applicants with 2+ existing credit cards',
-    tagline: 'Balanced flexibility designed for experienced cardholders.',
+    limitDisplay: '₹20,000',
+    eligibilityNote: 'Typically if you already hold 2 or more credit cards (demo estimate)',
+    tagline: 'Smart everyday flexibility for experienced cardholders.',
     featured: false,
     accent: 'gold',
     network: 'MASTERCARD WORLD',
     sampleLastFour: '7194',
     benefits: [
-      'Credit limit up to $20,000',
-      'Recognizes established multi-card credit history',
-      'Real-time spend notifications and PIN controls',
-      'Transparent terms with clear monthly visibility',
+      'Credit limit up to ₹20,000',
+      'Values your existing credit card history',
+      'Instant spending alerts and easy PIN setup',
+      'Clear monthly summary with no confusing jargon',
     ],
   },
   {
@@ -71,57 +72,57 @@ export const CARD_PRODUCTS = [
     tier: 'Visa',
     scoreLabel: 'Score 150',
     limitAmount: 10000,
-    limitDisplay: '$10,000',
-    eligibilityNote: 'Typically for annual income between $50,000 and $200,000',
-    tagline: 'Everyday intelligent credit with seamless digital banking.',
+    limitDisplay: '₹10,000',
+    eligibilityNote: 'Typically for yearly income between ₹50,000 and ₹2,00,000 (demo estimate)',
+    tagline: 'A reliable starter card for simple, everyday payments.',
     featured: false,
     accent: 'visa',
     network: 'VISA',
     sampleLastFour: '3052',
     benefits: [
-      'Credit limit up to $10,000',
-      'Fast digital application and live status timeline',
-      'Built-in security alerts and first-time PIN setup',
-      'Pathway to future credit tier reviews',
+      'Credit limit up to ₹10,000',
+      'Quick online application with live status updates',
+      'Safety alerts and private first-time PIN setup',
+      'Room to review your card tier as your income grows',
     ],
   },
 ]
 
 export const DOCUMENT_REVIEW_INFO = {
   scoreLabel: 'Score 50',
-  title: 'Additional Document Review',
+  title: 'We need a few more documents',
   description:
-    'Applicants with an annual income below $50,000 are not automatically declined. Instead, NIVORA invites supplemental documentation so our team can complete a fair, thorough review.',
+    'If your yearly income is below ₹50,000, your application is not automatically rejected. Instead, we ask for a few extra documents so our team can take a fair, careful look.',
 }
 
 export const LANDING_BENEFITS = [
   {
     id: 'transparent-decisions',
     icon: 'Compass',
-    title: 'Transparent eligibility',
+    title: 'Clear eligibility',
     description:
-      'Understand how your credit score tier aligns with Platinum, Gold, Visa, or guided document review — zero opaque guesswork.',
+      'See how your profile matches Platinum, Gold, Visa, or a simple document check — with no hidden surprises.',
   },
   {
     id: 'guided-application',
     icon: 'Layers',
-    title: 'Guided multi-step flow',
+    title: 'Easy step-by-step form',
     description:
-      'Complete personal, employment, income, and existing card details in structured steps with instant inline validation.',
+      'Fill in your details in short steps that adapt to whether you are a student, salaried, self-employed, or unemployed.',
   },
   {
     id: 'live-tracking',
     icon: 'Activity',
-    title: 'Real-time status timeline',
+    title: 'Live application updates',
     description:
-      'Track every stage from submission to card approval, with clear next steps whenever additional documents are requested.',
+      'Check what stage your application is in anytime, with clear next steps if we need a few more documents.',
   },
   {
     id: 'safe-card-controls',
     icon: 'ShieldCheck',
-    title: 'Protected card & PIN setup',
+    title: 'Safe card & PIN setup',
     description:
-      'View approved cards with masked details and complete first-time PIN setup through a hardened, zero-exposure interface.',
+      'Your card number stays hidden for safety, and your first-time PIN setup is private and easy to complete.',
   },
 ]
 
@@ -130,25 +131,25 @@ export const APPLICATION_STEPS = [
     step: '01',
     title: 'Create your account',
     description:
-      'Sign up securely in under a minute to save your application progress and access your customer dashboard.',
+      'Sign up in less than a minute so your progress stays saved in your personal dashboard.',
   },
   {
     step: '02',
-    title: 'Submit your profile',
+    title: 'Share your details',
     description:
-      'Provide personal, contact, employment, annual income, and existing card information in our guided application.',
+      'Tell us your contact info, what you do, and your income in our short guided form.',
   },
   {
     step: '03',
-    title: 'Eligibility assessment',
+    title: 'We check your application',
     description:
-      'Your stored credit profile and financial details are evaluated to determine your matched tier or document review step.',
+      'Your profile is checked to match the right card tier or request a few extra documents if needed.',
   },
   {
     step: '04',
-    title: 'Receive card & set PIN',
+    title: 'Get your card & set PIN',
     description:
-      'Track status live, view your approved credit limit, and configure your first-time PIN securely when ready.',
+      'Track your status, view your credit limit in ₹, and set up your card PIN safely.',
   },
 ]
 
@@ -156,22 +157,22 @@ export const TRUST_PILLARS = [
   {
     id: 'encryption',
     icon: 'Lock',
-    title: 'Encrypted in transit',
+    title: 'Built for privacy',
     description:
-      'Every credential, application detail, and PIN setup flow is designed to travel strictly over HTTPS with zero plaintext logging.',
+      'Passwords, OTPs, and PINs are never saved in your browser or shown in logs.',
   },
   {
     id: 'masked-data',
     icon: 'EyeOff',
-    title: 'Safe masked presentation',
+    title: 'Hidden card details',
     description:
-      'Sensitive identifiers and card numbers are always masked in the interface to minimize accidental shoulder-surfing exposure.',
+      'Only the last 4 digits of your card are shown on screen so your details stay safe around others.',
   },
   {
     id: 'fair-review',
     icon: 'Scale',
-    title: 'Fair manual review path',
+    title: 'Fair document check',
     description:
-      'A score of 50 never triggers an automatic rejection — applicants receive clear instructions for supplemental verification.',
+      'A score of 50 never means automatic rejection. You get clear steps to share a few extra documents for review.',
   },
 ]

@@ -39,7 +39,7 @@ function AuthLayout() {
               variant="platinum"
               tierLabel="Platinum"
               lastFour="4829"
-              limitLabel="$40,000"
+              limitLabel="₹40,000"
               network="VISA SIGNATURE"
               expiry="09/29"
               compact

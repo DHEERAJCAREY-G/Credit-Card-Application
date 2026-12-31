@@ -19,6 +19,7 @@ import {
 import { useApplications } from '../../hooks/useApplications'
 import {
   APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_TONES,
 } from '../../services/mock/mockApplicationData'
 import { ROUTES } from '../../utils/constants'
@@ -36,25 +37,25 @@ function getStatusAlert(application) {
     case APPLICATION_STATUS.DOCUMENTS_REQUIRED:
       return {
         tone: 'warning',
-        title: 'Additional Documents Required — Not Rejected',
+        title: 'We need a few more documents',
         text: application.summary,
       }
     case APPLICATION_STATUS.REJECTED:
       return {
         tone: 'error',
-        title: 'Application declined',
+        title: 'Application not approved',
         text: application.summary,
       }
     case APPLICATION_STATUS.UNDER_REVIEW:
       return {
         tone: 'info',
-        title: 'Under review',
+        title: 'We are checking your application',
         text: application.summary,
       }
     default:
       return {
         tone: 'info',
-        title: 'Pending initial review',
+        title: 'Waiting to start',
         text: application.summary,
       }
   }
@@ -118,10 +119,10 @@ function ApplicationStatusPage() {
         <div className="nv-track-hero">
           <div>
             <Badge tone={statusTone} dot>
-              {application.status}
+              {APPLICATION_STATUS_LABELS[application.status] || application.status}
             </Badge>
             <h1 className="nv-track-title">{application.product}</h1>
-            <p className="nv-track-id">Reference ID: {application.id}</p>
+            <p className="nv-track-id">Application number: {application.id}</p>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>

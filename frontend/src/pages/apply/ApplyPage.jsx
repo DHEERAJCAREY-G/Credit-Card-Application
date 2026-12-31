@@ -20,12 +20,14 @@ import {
   OCCUPATION_STATUS_OPTIONS,
   PAYMENT_FREQUENCY_OPTIONS,
   STUDY_YEAR_OPTIONS,
+  formatFullIndianAddress,
   getEmploymentSummaryRows,
   getFinancialSummaryRows,
 } from '../../utils/applicationSchema'
 import { ROUTES } from '../../utils/constants'
 import { evaluateDemoEligibility } from '../../utils/eligibility'
-import { formatCurrency } from '../../utils/formatters'
+import { formatCurrency, formatIndianDate } from '../../utils/formatters'
+import { INDIAN_STATES_AND_UTS } from '../../utils/indianLocations'
 import {
   validateApplicationStep,
   validateCompleteApplication,
@@ -33,16 +35,16 @@ import {
 import './ApplyPage.css'
 
 const APPLICATION_STEPS = [
-  { id: 1, label: 'Personal Info' },
-  { id: 2, label: 'Employment' },
-  { id: 3, label: 'Financials' },
-  { id: 4, label: 'Review & Submit' },
+  { id: 1, label: 'Your Details' },
+  { id: 2, label: 'What You Do' },
+  { id: 3, label: 'Your Income' },
+  { id: 4, label: 'Check & Send' },
 ]
 
 /**
- * Dynamic multi-step credit card application form (route: /apply).
- * Preserves all entered fields when switching employment types or steps,
- * persists non-sensitive drafts across refreshes, and routes to /apply/success/:id.
+ * Dynamic Indian-localized multi-step credit card application (route: /apply).
+ * Preserves entered values when switching employment types or steps and saves
+ * non-sensitive drafts across refreshes.
  */
 function ApplyPage() {
   const {
@@ -89,7 +91,6 @@ function ApplyPage() {
       setErrors((prev) => ({ ...prev, [name]: '' }))
     }
     if (name === 'employmentType') {
-      // Clear stale conditional errors while PRESERVING entered values!
       setErrors({})
     }
     if (submitError) setSubmitError('')
@@ -125,14 +126,13 @@ function ApplyPage() {
     const allErrors = validateCompleteApplication(values)
     if (Object.keys(allErrors).length > 0) {
       setErrors(allErrors)
-      // Jump straight to the first incomplete step if needed
       const step1Err = Object.keys(validateApplicationStep(1, values)).length > 0
       const step2Err = Object.keys(validateApplicationStep(2, values)).length > 0
       const step3Err = Object.keys(validateApplicationStep(3, values)).length > 0
       if (step1Err) setCurrentStep(1)
       else if (step2Err) setCurrentStep(2)
       else if (step3Err) setCurrentStep(3)
-      setSubmitError('Please review and complete the highlighted required fields.')
+      setSubmitError('Please check and fill in the highlighted fields before sending.')
       return
     }
 
@@ -141,20 +141,20 @@ function ApplyPage() {
       const { application } = await submitApplication(values)
       showToast({
         tone: application.score === 50 ? 'info' : 'success',
-        title: 'Demo application submitted',
-        message: `Reference ${application.id} saved.`,
+        title: 'Application saved (demo)',
+        message: `Application number ${application.id} is ready to track.`,
       })
       navigate(`/apply/success/${application.id}`, { replace: true })
     } catch (error) {
-      setSubmitError(error.message || 'Unable to submit application right now.')
+      setSubmitError(error.message || 'We could not send your application right now. Please try again.')
     }
   }
 
   if (isLoading) {
-    return <LoadingSpinner centered size="lg" label="Loading your application draft..." />
+    return <LoadingSpinner centered size="lg" label="Loading your saved form..." />
   }
 
-  const renderEligibilityBanner = (title = 'Estimated Demo Eligibility') => (
+  const renderEligibilityBanner = (title = 'Estimated Card Match') => (
     <div
       className={`nv-eligibility-preview ${
         eligibilityPreview.score === 50 ? 'nv-eligibility-preview--warning' : ''
@@ -167,20 +167,20 @@ function ApplyPage() {
           </Badge>
           <h3 className="nv-eligibility-preview__title" style={{ marginTop: '0.5rem' }}>
             {eligibilityPreview.score === 50
-              ? 'Additional Documents Required'
+              ? 'We need a few more documents'
               : `${eligibilityPreview.cardName} · ${formatCurrency(eligibilityPreview.creditLimit)} limit`}
           </h3>
         </div>
         {eligibilityPreview.effectiveAnnualIncome > 0 && (
           <Badge tone="neutral">
-            Est. annual income: {formatCurrency(eligibilityPreview.effectiveAnnualIncome)}
+            Yearly income: {formatCurrency(eligibilityPreview.effectiveAnnualIncome)}
           </Badge>
         )}
       </div>
       <p className="nv-eligibility-preview__reason">{eligibilityPreview.reason}</p>
       <p className="nv-eligibility-preview__disclaimer">
-        Estimate only — the Spring Boot backend determines actual credit scoring, approval, and limits.
-        Student status alone never determines eligibility.
+        Estimate only — our backend server makes the final approval and credit limit decision.
+        Being a student alone never decides your eligibility.
       </p>
     </div>
   )
@@ -190,12 +190,12 @@ function ApplyPage() {
       <div className="nv-apply-header">
         <div>
           <Badge tone="warning" dot>
-            Dynamic Demo Application
+            Demo Application Form (₹ INR)
           </Badge>
           <h1 className="nv-apply-title">Apply for a NIVORA Credit Card</h1>
           <p className="nv-apply-subtitle">
-            Your progress is automatically saved for this demo session. Employment and financial
-            fields adapt dynamically to your profile while keeping entered information intact.
+            Complete four short steps. Your answers are saved automatically for this demo session,
+            and the questions adjust to what you do.
           </p>
         </div>
       </div>
@@ -214,13 +214,13 @@ function ApplyPage() {
             </div>
           )}
 
-          {/* STEP 1: Personal Information */}
+          {/* STEP 1: Personal Details & Indian Home Address */}
           {currentStep === 1 && (
             <>
               <div className="nv-apply-section-head">
-                <h2 className="nv-apply-section-title">Personal Information</h2>
+                <h2 className="nv-apply-section-title">Your details &amp; home address</h2>
                 <p className="nv-apply-section-desc">
-                  Pre-filled from your account profile. Edit any detail as needed.
+                  Check your contact information and Indian home address below.
                 </p>
               </div>
 
@@ -231,6 +231,7 @@ function ApplyPage() {
                   value={values.fullName}
                   onChange={handleChange}
                   error={errors.fullName}
+                  placeholder="Priya Nair"
                   required
                 />
                 <Input
@@ -240,7 +241,11 @@ function ApplyPage() {
                   value={values.dateOfBirth}
                   onChange={handleChange}
                   error={errors.dateOfBirth}
-                  hint="Must be 18 years or older."
+                  hint={
+                    values.dateOfBirth
+                      ? `Selected: ${formatIndianDate(values.dateOfBirth)} (must be 18+)`
+                      : 'Shown as DD-MM-YYYY after you pick a date. Must be 18 or older.'
+                  }
                   required
                 />
                 <Input
@@ -250,73 +255,97 @@ function ApplyPage() {
                   value={values.email}
                   onChange={handleChange}
                   error={errors.email}
+                  placeholder="you@example.in"
                   required
                 />
                 <Input
-                  label="Mobile number"
+                  label="Mobile number (+91)"
                   name="mobile"
                   type="tel"
                   value={values.mobile}
                   onChange={handleChange}
                   error={errors.mobile}
+                  placeholder="+91 98765 43210"
+                  hint="10-digit Indian mobile number."
                   required
                 />
-                <div className="nv-apply-grid__full">
-                  <Input
-                    label="Street address"
-                    name="address"
-                    value={values.address}
-                    onChange={handleChange}
-                    error={errors.address}
-                    required
-                  />
-                </div>
+                <Input
+                  label="House / Flat number"
+                  name="houseFlatNumber"
+                  value={values.houseFlatNumber}
+                  onChange={handleChange}
+                  error={errors.houseFlatNumber}
+                  placeholder="Flat 402, Lotus Residency"
+                  required
+                />
+                <Input
+                  label="Street / Area"
+                  name="streetArea"
+                  value={values.streetArea}
+                  onChange={handleChange}
+                  error={errors.streetArea}
+                  placeholder="100 Feet Road, Indiranagar"
+                  required
+                />
                 <Input
                   label="City"
                   name="city"
                   value={values.city}
                   onChange={handleChange}
                   error={errors.city}
+                  placeholder="Bengaluru"
                   required
                 />
-                <Input
-                  label="State / Province"
+                <Select
+                  label="State / Union Territory"
                   name="state"
+                  options={INDIAN_STATES_AND_UTS}
+                  placeholder="Select state"
                   value={values.state}
                   onChange={handleChange}
                   error={errors.state}
                   required
                 />
                 <Input
-                  label="Postal code"
-                  name="postalCode"
-                  value={values.postalCode}
+                  label="PIN code"
+                  name="pinCode"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={values.pinCode}
                   onChange={handleChange}
-                  error={errors.postalCode}
+                  error={errors.pinCode}
+                  placeholder="560038"
+                  hint="6-digit Indian postal PIN code."
                   required
+                />
+                <Input
+                  label="Country"
+                  name="country"
+                  value={values.country}
+                  onChange={handleChange}
                 />
               </div>
             </>
           )}
 
-          {/* STEP 2: Dynamic Employment Information */}
+          {/* STEP 2: Dynamic Employment */}
           {currentStep === 2 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div className="nv-apply-section-head" style={{ marginBottom: 0 }}>
-                <h2 className="nv-apply-section-title">Employment Information</h2>
+                <h2 className="nv-apply-section-title">What do you do?</h2>
                 <p className="nv-apply-section-desc">
-                  Choose your current status to show only the fields relevant to you. Switching
-                  types preserves everything you have already typed.
+                  Choose an option to see only the questions that apply to you. Switching options
+                  keeps everything you have already typed.
                 </p>
               </div>
 
               <div className="nv-apply-grid">
                 <div className="nv-apply-grid__full">
                   <Select
-                    label="Employment type"
+                    label="What do you do?"
                     name="employmentType"
                     options={DYNAMIC_EMPLOYMENT_TYPES}
-                    placeholder="Select employment type"
+                    placeholder="Choose one option"
                     value={values.employmentType}
                     onChange={handleChange}
                     error={errors.employmentType}
@@ -333,7 +362,7 @@ function ApplyPage() {
                       value={values.collegeName}
                       onChange={handleChange}
                       error={errors.collegeName}
-                      placeholder="University of California, Berkeley"
+                      placeholder="IIT Madras"
                       required
                     />
                     <Input
@@ -342,11 +371,11 @@ function ApplyPage() {
                       value={values.courseDegree}
                       onChange={handleChange}
                       error={errors.courseDegree}
-                      placeholder="B.S. Computer Science"
+                      placeholder="B.Tech Computer Science"
                       required
                     />
                     <Select
-                      label="Current year of study"
+                      label="Current year"
                       name="currentYearOfStudy"
                       options={STUDY_YEAR_OPTIONS}
                       value={values.currentYearOfStudy}
@@ -355,7 +384,7 @@ function ApplyPage() {
                       required
                     />
                     <Input
-                      label="Expected graduation year"
+                      label="Expected finish year"
                       name="expectedGraduationYear"
                       type="number"
                       min={new Date().getFullYear()}
@@ -372,8 +401,8 @@ function ApplyPage() {
                         name="studentIncomeSource"
                         value={values.studentIncomeSource}
                         onChange={handleChange}
-                        placeholder="Part-time internship, scholarship, freelance, family support"
-                        hint="Optional — students are not assumed to have zero income."
+                        placeholder="Part-time job, internship stipend, scholarship, or family support"
+                        hint="Optional — we never assume students have ₹0 income."
                       />
                     </div>
                   </>
@@ -388,6 +417,7 @@ function ApplyPage() {
                       value={values.companyName}
                       onChange={handleChange}
                       error={errors.companyName}
+                      placeholder="Tata Consultancy Services"
                       required
                     />
                     <Input
@@ -396,19 +426,25 @@ function ApplyPage() {
                       value={values.jobTitle}
                       onChange={handleChange}
                       error={errors.jobTitle}
+                      placeholder="Software Engineer"
                       required
                     />
                     <Input
-                      label="Employment start date"
+                      label="When did you start?"
                       name="employmentStartDate"
                       type="date"
                       value={values.employmentStartDate}
                       onChange={handleChange}
                       error={errors.employmentStartDate}
+                      hint={
+                        values.employmentStartDate
+                          ? `Selected: ${formatIndianDate(values.employmentStartDate)}`
+                          : 'Displayed as DD-MM-YYYY.'
+                      }
                       required
                     />
                     <Input
-                      label="Annual salary (USD)"
+                      label="Your yearly salary (₹)"
                       name="annualSalary"
                       type="number"
                       min="0"
@@ -416,6 +452,8 @@ function ApplyPage() {
                       value={values.annualSalary}
                       onChange={handleChange}
                       error={errors.annualSalary}
+                      placeholder="150000"
+                      hint="Enter total amount in Indian Rupees (₹)."
                       required
                     />
                     <Input
@@ -428,10 +466,11 @@ function ApplyPage() {
                       value={values.workExperience}
                       onChange={handleChange}
                       error={errors.workExperience}
+                      placeholder="3"
                       required
                     />
                     <Select
-                      label="Salary payment frequency"
+                      label="How often do you get paid?"
                       name="salaryPaymentFrequency"
                       options={PAYMENT_FREQUENCY_OPTIONS}
                       value={values.salaryPaymentFrequency}
@@ -451,10 +490,11 @@ function ApplyPage() {
                       value={values.businessName}
                       onChange={handleChange}
                       error={errors.businessName}
+                      placeholder="Shree Tech Solutions"
                       required
                     />
                     <Select
-                      label="Business type"
+                      label="Type of business"
                       name="businessType"
                       options={BUSINESS_TYPE_OPTIONS}
                       value={values.businessType}
@@ -463,7 +503,7 @@ function ApplyPage() {
                       required
                     />
                     <Select
-                      label="Business registration status"
+                      label="Is your business registered?"
                       name="businessRegistrationStatus"
                       options={BUSINESS_REGISTRATION_OPTIONS}
                       value={values.businessRegistrationStatus}
@@ -472,7 +512,7 @@ function ApplyPage() {
                       required
                     />
                     <Input
-                      label="Years in business"
+                      label="Years running this business"
                       name="yearsInBusiness"
                       type="number"
                       min="0"
@@ -481,11 +521,12 @@ function ApplyPage() {
                       value={values.yearsInBusiness}
                       onChange={handleChange}
                       error={errors.yearsInBusiness}
+                      placeholder="4"
                       required
                     />
                     <div className="nv-apply-grid__full">
                       <Input
-                        label="Annual business income (USD)"
+                        label="Your yearly business income (₹)"
                         name="annualBusinessIncome"
                         type="number"
                         min="0"
@@ -493,18 +534,20 @@ function ApplyPage() {
                         value={values.annualBusinessIncome}
                         onChange={handleChange}
                         error={errors.annualBusinessIncome}
+                        placeholder="250000"
+                        hint="Enter total yearly income in Indian Rupees (₹)."
                         required
                       />
                     </div>
                   </>
                 )}
 
-                {/* UNEMPLOYED */}
+                {/* CURRENTLY NOT WORKING */}
                 {values.employmentType === 'unemployed' && (
                   <>
                     <div className="nv-apply-grid__full">
                       <Select
-                        label="Current occupation status"
+                        label="Your current status"
                         name="currentOccupationStatus"
                         options={OCCUPATION_STATUS_OPTIONS}
                         value={values.currentOccupationStatus}
@@ -519,14 +562,14 @@ function ApplyPage() {
                       value={values.otherIncomeSources}
                       onChange={handleChange}
                       error={errors.otherIncomeSources}
-                      placeholder="Investments, rental income, savings, pension"
+                      placeholder="Rent, pension, savings interest, investments"
                     />
                     <Input
-                      label="Financial support information"
+                      label="Family or financial support details"
                       name="financialSupportInfo"
                       value={values.financialSupportInfo}
                       onChange={handleChange}
-                      placeholder="Household support, benefits, or grant details"
+                      placeholder="Household support or regular allowance"
                     />
                   </>
                 )}
@@ -536,91 +579,94 @@ function ApplyPage() {
             </div>
           )}
 
-          {/* STEP 3: Dynamic Financial Information */}
+          {/* STEP 3: Dynamic Financial Details */}
           {currentStep === 3 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div className="nv-apply-section-head" style={{ marginBottom: 0 }}>
-                <h2 className="nv-apply-section-title">Financial Information</h2>
+                <h2 className="nv-apply-section-title">Your income &amp; monthly payments</h2>
                 <p className="nv-apply-section-desc">
-                  Tailored to your selected employment type (
-                  {DYNAMIC_EMPLOYMENT_TYPES.find((o) => o.value === values.employmentType)?.label ||
-                    'Not selected'}
-                  ).
+                  All amounts are in Indian Rupees (₹). Questions match what you selected:{' '}
+                  <strong>
+                    {DYNAMIC_EMPLOYMENT_TYPES.find((o) => o.value === values.employmentType)?.label ||
+                      'Not chosen'}
+                  </strong>
+                  .
                 </p>
               </div>
 
               <div className="nv-apply-grid">
-                {/* STUDENT financials */}
+                {/* STUDENT */}
                 {values.employmentType === 'student' && (
                   <>
                     <Input
-                      label="Part-time income (monthly USD)"
+                      label="Part-time income (monthly ₹)"
                       name="partTimeIncome"
                       type="number"
                       min="0"
-                      step="50"
+                      step="500"
                       value={values.partTimeIncome}
                       onChange={handleChange}
                       error={errors.partTimeIncome}
-                      placeholder="1200"
+                      placeholder="12000"
                     />
                     <Input
-                      label="Other income (monthly USD)"
+                      label="Other income (monthly ₹)"
                       name="otherIncomeAmount"
                       type="number"
                       min="0"
-                      step="50"
+                      step="500"
                       value={values.otherIncomeAmount}
                       onChange={handleChange}
                       error={errors.otherIncomeAmount}
-                      placeholder="400"
+                      placeholder="5000"
                     />
                     <Input
-                      label="Financial support (monthly USD)"
+                      label="Family / scholarship support (monthly ₹)"
                       name="financialSupportAmount"
                       type="number"
                       min="0"
-                      step="50"
+                      step="500"
                       value={values.financialSupportAmount}
                       onChange={handleChange}
                       error={errors.financialSupportAmount}
-                      placeholder="800"
+                      placeholder="8000"
                     />
                     <Input
                       label="Other income sources (optional)"
                       name="otherIncomeSources"
                       value={values.otherIncomeSources}
                       onChange={handleChange}
-                      placeholder="Freelance work, stipend, tutoring"
+                      placeholder="Tuition, freelancing, internship stipend"
                     />
                     <div className="nv-apply-grid__full">
                       <Input
-                        label="Financial support details (optional)"
+                        label="Support details (optional)"
                         name="financialSupportInfo"
                         value={values.financialSupportInfo}
                         onChange={handleChange}
-                        placeholder="Scholarship, grant, or household allowance"
+                        placeholder="Scholarship or regular allowance from family"
                       />
                     </div>
                   </>
                 )}
 
-                {/* SALARIED financials */}
+                {/* SALARIED */}
                 {values.employmentType === 'salaried' && (
                   <>
                     <Input
-                      label="Monthly salary (USD)"
+                      label="Monthly salary (₹)"
                       name="monthlySalary"
                       type="number"
                       min="0"
-                      step="100"
+                      step="1000"
                       value={values.monthlySalary}
                       onChange={handleChange}
                       error={errors.monthlySalary}
+                      placeholder="12500"
                       required
                     />
                     <Input
-                      label="Annual salary (USD)"
+                      label="Your yearly salary (₹)"
                       name="annualSalary"
                       type="number"
                       min="0"
@@ -628,40 +674,44 @@ function ApplyPage() {
                       value={values.annualSalary}
                       onChange={handleChange}
                       error={errors.annualSalary}
+                      placeholder="150000"
                       required
                     />
                     <div className="nv-apply-grid__full">
                       <Input
-                        label="Existing monthly financial obligations (USD)"
+                        label="Existing loans or monthly payments (₹)"
                         name="existingObligations"
                         type="number"
                         min="0"
-                        step="50"
+                        step="500"
                         value={values.existingObligations}
                         onChange={handleChange}
                         error={errors.existingObligations}
+                        placeholder="0"
+                        hint="Add EMIs, rent, or fixed loan payments each month (enter 0 if none)."
                         required
                       />
                     </div>
                   </>
                 )}
 
-                {/* SELF-EMPLOYED financials */}
+                {/* SELF-EMPLOYED */}
                 {values.employmentType === 'self-employed' && (
                   <>
                     <Input
-                      label="Monthly business income (USD)"
+                      label="Monthly business income (₹)"
                       name="monthlyBusinessIncome"
                       type="number"
                       min="0"
-                      step="100"
+                      step="1000"
                       value={values.monthlyBusinessIncome}
                       onChange={handleChange}
                       error={errors.monthlyBusinessIncome}
+                      placeholder="20000"
                       required
                     />
                     <Input
-                      label="Annual business income (USD)"
+                      label="Your yearly business income (₹)"
                       name="annualBusinessIncome"
                       type="number"
                       min="0"
@@ -669,73 +719,77 @@ function ApplyPage() {
                       value={values.annualBusinessIncome}
                       onChange={handleChange}
                       error={errors.annualBusinessIncome}
+                      placeholder="240000"
                       required
                     />
                     <div className="nv-apply-grid__full">
                       <Input
-                        label="Existing monthly financial obligations (USD)"
+                        label="Existing loans or monthly payments (₹)"
                         name="existingObligations"
                         type="number"
                         min="0"
-                        step="50"
+                        step="500"
                         value={values.existingObligations}
                         onChange={handleChange}
                         error={errors.existingObligations}
+                        placeholder="0"
+                        hint="Add EMIs, rent, or fixed loan payments each month (enter 0 if none)."
                         required
                       />
                     </div>
                   </>
                 )}
 
-                {/* UNEMPLOYED financials */}
+                {/* CURRENTLY NOT WORKING */}
                 {values.employmentType === 'unemployed' && (
                   <>
                     <Input
-                      label="Other income (monthly USD)"
+                      label="Other income (monthly ₹)"
                       name="otherIncomeAmount"
                       type="number"
                       min="0"
-                      step="50"
+                      step="500"
                       value={values.otherIncomeAmount}
                       onChange={handleChange}
                       error={errors.otherIncomeAmount}
-                      placeholder="1500"
+                      placeholder="15000"
                     />
                     <Input
-                      label="Financial support (monthly USD)"
+                      label="Financial support (monthly ₹)"
                       name="financialSupportAmount"
                       type="number"
                       min="0"
-                      step="50"
+                      step="500"
                       value={values.financialSupportAmount}
                       onChange={handleChange}
                       error={errors.financialSupportAmount}
-                      placeholder="1200"
+                      placeholder="10000"
                     />
                     <Input
                       label="Other income sources"
                       name="otherIncomeSources"
                       value={values.otherIncomeSources}
                       onChange={handleChange}
-                      placeholder="Investments, rental, pension"
+                      placeholder="Rent, pension, investments"
                     />
                     <Input
                       label="Financial support details"
                       name="financialSupportInfo"
                       value={values.financialSupportInfo}
                       onChange={handleChange}
-                      placeholder="Benefits or household support"
+                      placeholder="Household support or regular allowance"
                     />
                     <div className="nv-apply-grid__full">
                       <Input
-                        label="Existing monthly financial obligations (USD)"
+                        label="Existing loans or monthly payments (₹)"
                         name="existingObligations"
                         type="number"
                         min="0"
-                        step="50"
+                        step="500"
                         value={values.existingObligations}
                         onChange={handleChange}
                         error={errors.existingObligations}
+                        hint="Enter 0 if you have no monthly loan payments."
                         required
                       />
                     </div>
@@ -744,7 +798,7 @@ function ApplyPage() {
 
                 <div className="nv-apply-grid__full">
                   <Input
-                    label="Number of existing credit cards"
+                    label="How many credit cards do you already have?"
                     name="existingCardsCount"
                     type="number"
                     min="0"
@@ -753,7 +807,7 @@ function ApplyPage() {
                     value={values.existingCardsCount}
                     onChange={handleChange}
                     error={errors.existingCardsCount}
-                    hint="Holding 2 or more existing credit cards maps to demo score 300 (Gold tier estimate)."
+                    hint="Having 2 or more existing cards gives a demo score of 300 (Gold card estimate)."
                     required
                   />
                 </div>
@@ -763,22 +817,22 @@ function ApplyPage() {
             </div>
           )}
 
-          {/* STEP 4: Dynamic Review */}
+          {/* STEP 4: Check & Send */}
           {currentStep === 4 && (
             <div className="nv-review-groups">
               <div className="nv-apply-section-head" style={{ marginBottom: 0 }}>
-                <h2 className="nv-apply-section-title">Review Your Application</h2>
+                <h2 className="nv-apply-section-title">Check your details before sending</h2>
                 <p className="nv-apply-section-desc">
-                  Only relevant, completed fields are shown. Click Edit on any section to make changes.
+                  Review your answers below. Click Edit next to any section if you want to change something.
                 </p>
               </div>
 
-              {renderEligibilityBanner('Demo Eligibility Estimate')}
+              {renderEligibilityBanner('Estimated Card Match')}
 
               {/* Personal summary */}
               <div className="nv-review-block">
                 <div className="nv-review-block__head">
-                  <h3 className="nv-review-block__title">Personal Information</h3>
+                  <h3 className="nv-review-block__title">Your details &amp; home address</h3>
                   <Button
                     type="button"
                     variant="ghost"
@@ -792,45 +846,39 @@ function ApplyPage() {
                 <dl className="nv-review-list">
                   {values.fullName && (
                     <div className="nv-review-item">
-                      <dt>Full Name</dt>
+                      <dt>Full name</dt>
                       <dd>{values.fullName}</dd>
                     </div>
                   )}
                   {values.dateOfBirth && (
                     <div className="nv-review-item">
-                      <dt>Date of Birth</dt>
-                      <dd>{values.dateOfBirth}</dd>
+                      <dt>Date of birth</dt>
+                      <dd>{formatIndianDate(values.dateOfBirth)}</dd>
                     </div>
                   )}
                   {values.email && (
                     <div className="nv-review-item">
-                      <dt>Email</dt>
+                      <dt>Email address</dt>
                       <dd>{values.email}</dd>
                     </div>
                   )}
                   {values.mobile && (
                     <div className="nv-review-item">
-                      <dt>Mobile</dt>
+                      <dt>Mobile number</dt>
                       <dd>{values.mobile}</dd>
                     </div>
                   )}
-                  {(values.address || values.city || values.state || values.postalCode) && (
-                    <div className="nv-review-item">
-                      <dt>Address</dt>
-                      <dd>
-                        {[values.address, values.city, values.state, values.postalCode]
-                          .filter(Boolean)
-                          .join(', ')}
-                      </dd>
-                    </div>
-                  )}
+                  <div className="nv-review-item">
+                    <dt>Your home address</dt>
+                    <dd>{formatFullIndianAddress(values)}</dd>
+                  </div>
                 </dl>
               </div>
 
               {/* Dynamic Employment summary */}
               <div className="nv-review-block">
                 <div className="nv-review-block__head">
-                  <h3 className="nv-review-block__title">Employment Information</h3>
+                  <h3 className="nv-review-block__title">What you do</h3>
                   <Button
                     type="button"
                     variant="ghost"
@@ -854,7 +902,7 @@ function ApplyPage() {
               {/* Dynamic Financial summary */}
               <div className="nv-review-block">
                 <div className="nv-review-block__head">
-                  <h3 className="nv-review-block__title">Financial Information</h3>
+                  <h3 className="nv-review-block__title">Your income &amp; monthly payments</h3>
                   <Button
                     type="button"
                     variant="ghost"
@@ -884,8 +932,8 @@ function ApplyPage() {
                     onChange={handleChange}
                   />
                   <span>
-                    I confirm that the information entered above is accurate and understand this
-                    submission runs in synthetic demo mode.
+                    I confirm these details are correct and understand this is a demo submission
+                    (final approval comes from the backend server).
                   </span>
                 </label>
                 {errors.confirmed && (
@@ -907,7 +955,7 @@ function ApplyPage() {
                 leftIcon={<ArrowLeft size={16} aria-hidden="true" />}
                 onClick={handleBack}
               >
-                Previous
+                Back
               </Button>
             ) : (
               <Button to={ROUTES.DASHBOARD} variant="ghost">
@@ -932,7 +980,7 @@ function ApplyPage() {
                 loading={submitting}
                 rightIcon={<Send size={16} aria-hidden="true" />}
               >
-                {submitting ? 'Submitting...' : 'Submit application'}
+                {submitting ? 'Sending...' : 'Send application'}
               </Button>
             )}
           </div>

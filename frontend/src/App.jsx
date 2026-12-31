@@ -1,3 +1,4 @@
+import SupportChatbot from './components/chatbot/SupportChatbot'
 import { ApplicationProvider } from './context/ApplicationContext'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
@@ -9,6 +10,7 @@ function App() {
       <AuthProvider>
         <ApplicationProvider>
           <AppRouter />
+          <SupportChatbot />
         </ApplicationProvider>
       </AuthProvider>
     </ToastProvider>

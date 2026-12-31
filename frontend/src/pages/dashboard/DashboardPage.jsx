@@ -22,7 +22,10 @@ import {
 import CreditScoreGauge from '../../components/dashboard/CreditScoreGauge'
 import { useApplications } from '../../hooks/useApplications'
 import { useAuth } from '../../hooks/useAuth'
-import { APPLICATION_STATUS_TONES } from '../../services/mock/mockApplicationData'
+import {
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_TONES,
+} from '../../services/mock/mockApplicationData'
 import { ROUTES } from '../../utils/constants'
 import { formatCurrency } from '../../utils/formatters'
 import './DashboardPage.css'
@@ -335,7 +338,7 @@ function DashboardPage() {
 
                   <div className="nv-app-row__right">
                     <Badge tone={APPLICATION_STATUS_TONES[app.status] || 'neutral'}>
-                      {app.status}
+                      {APPLICATION_STATUS_LABELS[app.status] || app.status}
                     </Badge>
                     <span className="nv-app-row__date">{app.submittedAt}</span>
                     <Link

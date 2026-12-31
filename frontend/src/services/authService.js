@@ -1,5 +1,6 @@
 import apiClient from './apiClient'
 import { APP_CONFIG } from './config'
+import { formatIndianMonthYear } from '../utils/formatters'
 import { DEMO_CUSTOMER } from './mock/mockData'
 
 /**
@@ -93,19 +94,17 @@ export async function signup({ fullName, email, mobile }) {
     fullName: fullName.trim(),
     email: normalizedEmail,
     mobile: mobile.trim(),
-    addressLine: '',
+    houseFlatNumber: '',
+    streetArea: '',
     city: '',
     state: '',
-    postalCode: '',
-    country: 'United States',
+    pinCode: '',
+    country: 'India',
     employmentStatus: '',
     employerName: '',
     jobTitle: '',
     annualIncome: '',
-    memberSince: new Date().toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
-    }),
+    memberSince: formatIndianMonthYear(),
     isDemoAccount: false,
   }
 
@@ -142,19 +141,17 @@ export async function login({ email, rememberMe = false, useDemoProfile = false 
           .replace(/\b\w/g, (char) => char.toUpperCase()),
         email: normalizedEmail,
         mobile: '',
-        addressLine: '',
+        houseFlatNumber: '',
+        streetArea: '',
         city: '',
         state: '',
-        postalCode: '',
-        country: 'United States',
+        pinCode: '',
+        country: 'India',
         employmentStatus: '',
         employerName: '',
         jobTitle: '',
         annualIncome: '',
-        memberSince: new Date().toLocaleDateString('en-US', {
-          month: 'long',
-          year: 'numeric',
-        }),
+        memberSince: formatIndianMonthYear(),
         isDemoAccount: false,
       }
 

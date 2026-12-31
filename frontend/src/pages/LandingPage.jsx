@@ -34,10 +34,10 @@ const ICON_MAP = {
 }
 
 const KEY_METRICS = [
-  { value: '$40,000', label: 'Maximum Platinum credit limit' },
-  { value: '3 tiers', label: 'Platinum, Gold & Visa options' },
-  { value: '4 steps', label: 'Guided digital application' },
-  { value: 'No auto-reject', label: 'Fair document review at score 50' },
+  { value: '₹40,000', label: 'Highest Platinum card limit' },
+  { value: '3 cards', label: 'Platinum, Gold & Visa options' },
+  { value: '4 steps', label: 'Short online application' },
+  { value: 'Fair check', label: 'Score 50 is never auto-rejected' },
 ]
 
 function getStackPosition(index, activeIndex, total) {

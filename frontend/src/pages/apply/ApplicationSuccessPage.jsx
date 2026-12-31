@@ -74,18 +74,18 @@ function ApplicationSuccessPage() {
 
       <div className="nv-submit-meta">
         <div>
-          <span className="nv-submit-meta__label">Reference Number</span>
+          <span className="nv-submit-meta__label">Application number</span>
           <span className="nv-submit-meta__value">{application.id}</span>
         </div>
         <div>
-          <span className="nv-submit-meta__label">Submission Date</span>
+          <span className="nv-submit-meta__label">Submitted on</span>
           <span className="nv-submit-meta__value">{application.submittedAt}</span>
         </div>
         <div>
-          <span className="nv-submit-meta__label">Demo Outcome Estimate</span>
+          <span className="nv-submit-meta__label">Estimated outcome</span>
           <span className="nv-submit-meta__value">
             {isDocReview
-              ? 'Score 50 · Doc Review'
+              ? 'Score 50 · More docs needed'
               : `${application.product} (${formatCurrency(application.creditLimit)})`}
           </span>
         </div>

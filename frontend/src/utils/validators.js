@@ -1,31 +1,50 @@
 /**
- * Reusable pure validation helpers for auth, profile, dynamic multi-step
- * credit card applications, and first-time PIN setup.
+ * Pure validation helpers for Indian-localized auth, profile, dynamic credit card
+ * applications, and first-time PIN setup. Clear, simple customer-friendly copy.
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const PHONE_DIGIT_PATTERN = /\D/g
+const INDIAN_MOBILE_PATTERN = /^(?:\+91[\s-]?|91[\s-]?|0)?([6-9]\d{9})$/
+const INDIAN_PIN_CODE_PATTERN = /^[1-9]\d{5}$/
 
 export function validateEmail(email = '') {
   const trimmed = email.trim()
-  if (!trimmed) return 'Email address is required.'
-  if (!EMAIL_PATTERN.test(trimmed)) return 'Enter a valid email address.'
+  if (!trimmed) return 'Please enter your email address.'
+  if (!EMAIL_PATTERN.test(trimmed)) {
+    return 'Please enter a valid email address (for example, name@example.com).'
+  }
   return ''
 }
 
 export function validateFullName(name = '') {
   const trimmed = name.trim()
-  if (!trimmed) return 'Full name is required.'
-  if (trimmed.length < 2) return 'Enter at least 2 characters.'
+  if (!trimmed) return 'Please enter your full name.'
+  if (trimmed.length < 2) return 'Your name should be at least 2 characters long.'
   return ''
 }
 
+/**
+ * Validates Indian 10-digit mobile numbers (starting with 6, 7, 8, or 9).
+ * Accepts optional +91, 91, or leading 0 prefix.
+ */
 export function validateMobile(mobile = '') {
   const trimmed = mobile.trim()
-  if (!trimmed) return 'Mobile number is required.'
-  const digits = trimmed.replace(PHONE_DIGIT_PATTERN, '')
-  if (digits.length < 10 || digits.length > 15) {
-    return 'Enter a valid mobile number (10–15 digits).'
+  if (!trimmed) return 'Please enter your mobile number.'
+  const compact = trimmed.replace(/[\s()-]/g, '')
+  if (!INDIAN_MOBILE_PATTERN.test(compact)) {
+    return 'Enter a valid 10-digit Indian mobile number (for example, +91 98765 43210).'
+  }
+  return ''
+}
+
+/**
+ * Validates Indian 6-digit postal PIN codes.
+ */
+export function validateIndianPinCode(pinCode = '') {
+  const trimmed = String(pinCode).trim()
+  if (!trimmed) return 'Please enter your 6-digit PIN code.'
+  if (!INDIAN_PIN_CODE_PATTERN.test(trimmed)) {
+    return 'Enter a valid 6-digit Indian PIN code (for example, 560038).'
   }
   return ''
 }
@@ -47,24 +66,24 @@ export function getPasswordStrength(password = '') {
 }
 
 export function validateStrongPassword(password = '') {
-  if (!password) return 'Password is required.'
+  if (!password) return 'Please create a password.'
   const { checks } = getPasswordStrength(password)
-  if (!checks.length) return 'Password must be at least 8 characters long.'
+  if (!checks.length) return 'Use at least 8 characters for your password.'
   if (!checks.uppercase || !checks.number || !checks.special) {
-    return 'Include an uppercase letter, a number, and a special character.'
+    return 'Include an uppercase letter, a number, and a symbol (like @ or #).'
   }
   return ''
 }
 
 export function validateLoginPassword(password = '') {
-  if (!password) return 'Password is required.'
+  if (!password) return 'Please enter your password.'
   if (password.length < 8) return 'Password must be at least 8 characters.'
   return ''
 }
 
 export function validateConfirmPassword(password = '', confirmPassword = '') {
-  if (!confirmPassword) return 'Please confirm your password.'
-  if (password !== confirmPassword) return 'Passwords do not match.'
+  if (!confirmPassword) return 'Please type your password again to confirm.'
+  if (password !== confirmPassword) return 'Both passwords must match.'
   return ''
 }
 
@@ -80,14 +99,29 @@ export function validateProfileForm(values) {
   const mobileErr = validateMobile(values.mobile)
   if (mobileErr) errors.mobile = mobileErr
 
-  if (!values.addressLine?.trim()) errors.addressLine = 'Street address is required.'
-  if (!values.city?.trim()) errors.city = 'City is required.'
-  if (!values.state?.trim()) errors.state = 'State or province is required.'
-  if (!values.postalCode?.trim()) errors.postalCode = 'Postal code is required.'
-  if (!values.employmentStatus) errors.employmentStatus = 'Select your employment status.'
-  if (!values.employerName?.trim()) errors.employerName = 'Employer or company name is required.'
+  if (!values.houseFlatNumber?.trim()) {
+    errors.houseFlatNumber = 'Please enter your house or flat number.'
+  }
+  if (!values.streetArea?.trim()) {
+    errors.streetArea = 'Please enter your street or area name.'
+  }
+  if (!values.city?.trim()) {
+    errors.city = 'Please enter your city.'
+  }
+  if (!values.state?.trim()) {
+    errors.state = 'Please select your state.'
+  }
+  const pinErr = validateIndianPinCode(values.pinCode)
+  if (pinErr) errors.pinCode = pinErr
+
+  if (!values.employmentStatus) {
+    errors.employmentStatus = 'Please tell us what you do.'
+  }
+  if (!values.employerName?.trim()) {
+    errors.employerName = 'Please enter your company, college, or business name.'
+  }
   if (values.annualIncome === '' || Number(values.annualIncome) < 0) {
-    errors.annualIncome = 'Enter a valid non-negative annual income.'
+    errors.annualIncome = 'Please enter a valid yearly income (0 or more).'
   }
 
   return errors
@@ -95,18 +129,18 @@ export function validateProfileForm(values) {
 
 function validateNonNegative(value, fieldLabel, required = true) {
   if (value === '' || value === null || value === undefined) {
-    return required ? `${fieldLabel} is required.` : ''
+    return required ? `Please enter your ${fieldLabel.toLowerCase()}.` : ''
   }
   const num = Number(value)
   if (Number.isNaN(num) || num < 0) {
-    return `Enter a valid non-negative ${fieldLabel.toLowerCase()}.`
+    return `Enter a valid amount for ${fieldLabel.toLowerCase()} (0 or more).`
   }
   return ''
 }
 
 /**
  * Conditional step-scoped validation for the dynamic credit card application.
- * Validates ONLY the visible fields for the active employment type.
+ * Validates only the visible fields for the active employment type.
  */
 export function validateApplicationStep(step, values) {
   const errors = {}
@@ -116,20 +150,20 @@ export function validateApplicationStep(step, values) {
     if (nameErr) errors.fullName = nameErr
 
     if (!values.dateOfBirth) {
-      errors.dateOfBirth = 'Date of birth is required.'
+      errors.dateOfBirth = 'Please select your date of birth.'
     } else {
       const dob = new Date(values.dateOfBirth)
       const today = new Date()
       if (Number.isNaN(dob.getTime())) {
-        errors.dateOfBirth = 'Enter a valid date of birth.'
+        errors.dateOfBirth = 'Please enter a valid date of birth.'
       } else {
         let age = today.getFullYear() - dob.getFullYear()
         const monthDiff = today.getMonth() - dob.getMonth()
         if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
           age -= 1
         }
-        if (age < 18) errors.dateOfBirth = 'Applicants must be at least 18 years old.'
-        else if (age > 120) errors.dateOfBirth = 'Enter a valid date of birth.'
+        if (age < 18) errors.dateOfBirth = 'You must be at least 18 years old to apply.'
+        else if (age > 120) errors.dateOfBirth = 'Please enter a valid date of birth.'
       }
     }
 
@@ -139,76 +173,83 @@ export function validateApplicationStep(step, values) {
     const mobileErr = validateMobile(values.mobile)
     if (mobileErr) errors.mobile = mobileErr
 
-    if (!values.address?.trim()) errors.address = 'Street address is required.'
-    if (!values.city?.trim()) errors.city = 'City is required.'
-    if (!values.state?.trim()) errors.state = 'State or province is required.'
-    if (!values.postalCode?.trim()) errors.postalCode = 'Postal code is required.'
+    if (!values.houseFlatNumber?.trim()) {
+      errors.houseFlatNumber = 'Please enter your house or flat number.'
+    }
+    if (!values.streetArea?.trim()) {
+      errors.streetArea = 'Please enter your street or area name.'
+    }
+    if (!values.city?.trim()) errors.city = 'Please enter your city.'
+    if (!values.state?.trim()) errors.state = 'Please select your state.'
+
+    const pinErr = validateIndianPinCode(values.pinCode)
+    if (pinErr) errors.pinCode = pinErr
   }
 
   if (step === 2) {
     const type = values.employmentType
     if (!type) {
-      errors.employmentType = 'Select your employment type.'
+      errors.employmentType = 'Please select what you do.'
       return errors
     }
 
     if (type === 'student') {
-      if (!values.collegeName?.trim()) errors.collegeName = 'College or university name is required.'
-      if (!values.courseDegree?.trim()) errors.courseDegree = 'Course or degree is required.'
-      if (!values.currentYearOfStudy) errors.currentYearOfStudy = 'Select your current year of study.'
+      if (!values.collegeName?.trim()) errors.collegeName = 'Please enter your college or university name.'
+      if (!values.courseDegree?.trim()) errors.courseDegree = 'Please enter your course or degree.'
+      if (!values.currentYearOfStudy) errors.currentYearOfStudy = 'Please select your current year.'
 
       if (!values.expectedGraduationYear) {
-        errors.expectedGraduationYear = 'Expected graduation year is required.'
+        errors.expectedGraduationYear = 'Please enter your expected graduation year.'
       } else {
         const year = Number(values.expectedGraduationYear)
         const currentYear = new Date().getFullYear()
         if (!Number.isInteger(year) || year < currentYear || year > currentYear + 10) {
-          errors.expectedGraduationYear = `Enter a valid year (${currentYear}–${currentYear + 10}).`
+          errors.expectedGraduationYear = `Enter a year between ${currentYear} and ${currentYear + 10}.`
         }
       }
     } else if (type === 'salaried') {
-      if (!values.companyName?.trim()) errors.companyName = 'Company name is required.'
-      if (!values.jobTitle?.trim()) errors.jobTitle = 'Job title is required.'
-      if (!values.employmentStartDate) errors.employmentStartDate = 'Employment start date is required.'
+      if (!values.companyName?.trim()) errors.companyName = 'Please enter your company name.'
+      if (!values.jobTitle?.trim()) errors.jobTitle = 'Please enter your job title.'
+      if (!values.employmentStartDate) errors.employmentStartDate = 'Please select when you started working here.'
 
-      const salaryErr = validateNonNegative(values.annualSalary, 'Annual salary', true)
+      const salaryErr = validateNonNegative(values.annualSalary, 'yearly salary', true)
       if (salaryErr) errors.annualSalary = salaryErr
       else if (Number(values.annualSalary) <= 0) {
-        errors.annualSalary = 'Enter an annual salary greater than 0.'
+        errors.annualSalary = 'Your yearly salary should be more than ₹0.'
       }
 
-      const expErr = validateNonNegative(values.workExperience, 'Work experience', true)
+      const expErr = validateNonNegative(values.workExperience, 'years of experience', true)
       if (expErr) errors.workExperience = expErr
 
       if (!values.salaryPaymentFrequency) {
-        errors.salaryPaymentFrequency = 'Select salary payment frequency.'
+        errors.salaryPaymentFrequency = 'Please select how often you get paid.'
       }
     } else if (type === 'self-employed') {
-      if (!values.businessName?.trim()) errors.businessName = 'Business name is required.'
-      if (!values.businessType) errors.businessType = 'Select your business type.'
+      if (!values.businessName?.trim()) errors.businessName = 'Please enter your business name.'
+      if (!values.businessType) errors.businessType = 'Please select your business type.'
       if (!values.businessRegistrationStatus) {
-        errors.businessRegistrationStatus = 'Select business registration status.'
+        errors.businessRegistrationStatus = 'Please select if your business is registered.'
       }
 
-      const yearsErr = validateNonNegative(values.yearsInBusiness, 'Years in business', true)
+      const yearsErr = validateNonNegative(values.yearsInBusiness, 'years in business', true)
       if (yearsErr) errors.yearsInBusiness = yearsErr
 
       const bizIncomeErr = validateNonNegative(
         values.annualBusinessIncome,
-        'Annual business income',
+        'yearly business income',
         true,
       )
       if (bizIncomeErr) errors.annualBusinessIncome = bizIncomeErr
       else if (Number(values.annualBusinessIncome) <= 0) {
-        errors.annualBusinessIncome = 'Enter annual business income greater than 0.'
+        errors.annualBusinessIncome = 'Your yearly business income should be more than ₹0.'
       }
     } else if (type === 'unemployed') {
       if (!values.currentOccupationStatus) {
-        errors.currentOccupationStatus = 'Select your current occupation status.'
+        errors.currentOccupationStatus = 'Please select your current status.'
       }
       if (!values.otherIncomeSources?.trim() && !values.financialSupportInfo?.trim()) {
         errors.otherIncomeSources =
-          'Describe any other income source or enter financial support details below.'
+          'Please share any other income source or financial support details below.'
       }
     }
   }
@@ -217,48 +258,48 @@ export function validateApplicationStep(step, values) {
     const type = values.employmentType
 
     if (type === 'student') {
-      const partErr = validateNonNegative(values.partTimeIncome, 'Part-time income', false)
+      const partErr = validateNonNegative(values.partTimeIncome, 'part-time income', false)
       if (partErr) errors.partTimeIncome = partErr
-      const otherErr = validateNonNegative(values.otherIncomeAmount, 'Other income', false)
+      const otherErr = validateNonNegative(values.otherIncomeAmount, 'other income', false)
       if (otherErr) errors.otherIncomeAmount = otherErr
-      const supErr = validateNonNegative(values.financialSupportAmount, 'Financial support', false)
+      const supErr = validateNonNegative(values.financialSupportAmount, 'financial support', false)
       if (supErr) errors.financialSupportAmount = supErr
     } else if (type === 'salaried') {
-      const mErr = validateNonNegative(values.monthlySalary, 'Monthly salary', true)
+      const mErr = validateNonNegative(values.monthlySalary, 'monthly salary', true)
       if (mErr) errors.monthlySalary = mErr
-      const aErr = validateNonNegative(values.annualSalary, 'Annual salary', true)
+      const aErr = validateNonNegative(values.annualSalary, 'yearly salary', true)
       if (aErr) errors.annualSalary = aErr
-      const obErr = validateNonNegative(values.existingObligations, 'Existing obligations', true)
+      const obErr = validateNonNegative(values.existingObligations, 'existing monthly payments', true)
       if (obErr) errors.existingObligations = obErr
     } else if (type === 'self-employed') {
-      const mErr = validateNonNegative(values.monthlyBusinessIncome, 'Monthly business income', true)
+      const mErr = validateNonNegative(values.monthlyBusinessIncome, 'monthly business income', true)
       if (mErr) errors.monthlyBusinessIncome = mErr
-      const aErr = validateNonNegative(values.annualBusinessIncome, 'Annual business income', true)
+      const aErr = validateNonNegative(values.annualBusinessIncome, 'yearly business income', true)
       if (aErr) errors.annualBusinessIncome = aErr
-      const obErr = validateNonNegative(values.existingObligations, 'Existing obligations', true)
+      const obErr = validateNonNegative(values.existingObligations, 'existing monthly payments', true)
       if (obErr) errors.existingObligations = obErr
     } else if (type === 'unemployed') {
-      const otherErr = validateNonNegative(values.otherIncomeAmount, 'Other income', false)
+      const otherErr = validateNonNegative(values.otherIncomeAmount, 'other income', false)
       if (otherErr) errors.otherIncomeAmount = otherErr
-      const supErr = validateNonNegative(values.financialSupportAmount, 'Financial support', false)
+      const supErr = validateNonNegative(values.financialSupportAmount, 'financial support', false)
       if (supErr) errors.financialSupportAmount = supErr
-      const obErr = validateNonNegative(values.existingObligations, 'Existing obligations', true)
+      const obErr = validateNonNegative(values.existingObligations, 'existing monthly payments', true)
       if (obErr) errors.existingObligations = obErr
     }
 
     if (values.existingCardsCount === '' || values.existingCardsCount === null) {
-      errors.existingCardsCount = 'Enter the number of existing credit cards (0 if none).'
+      errors.existingCardsCount = 'Please enter how many credit cards you already have (0 if none).'
     } else if (
       Number.isNaN(Number(values.existingCardsCount)) ||
       Number(values.existingCardsCount) < 0 ||
       !Number.isInteger(Number(values.existingCardsCount))
     ) {
-      errors.existingCardsCount = 'Enter a whole number (0 or greater).'
+      errors.existingCardsCount = 'Please enter a whole number (0 or more).'
     }
   }
 
   if (step === 4 && !values.confirmed) {
-    errors.confirmed = 'Please confirm that the entered details are accurate before submitting.'
+    errors.confirmed = 'Please tick the box to confirm your details are correct.'
   }
 
   return errors
@@ -277,14 +318,14 @@ export function validateCompleteApplication(values) {
  * Validates a 4-digit card PIN (never logged or persisted).
  */
 export function validatePin(pin = '') {
-  if (!pin) return 'Enter a 4-digit PIN.'
-  if (!/^\d{4}$/.test(pin)) return 'PIN must contain exactly 4 numeric digits.'
-  if (/^(\d)\1{3}$/.test(pin)) return 'Avoid using four identical digits (e.g. 0000).'
+  if (!pin) return 'Please enter a 4-digit PIN.'
+  if (!/^\d{4}$/.test(pin)) return 'Your PIN must be exactly 4 digits.'
+  if (/^(\d)\1{3}$/.test(pin)) return 'Please avoid using the same digit four times (like 0000).'
   return ''
 }
 
 export function validateConfirmPin(pin = '', confirmPin = '') {
-  if (!confirmPin) return 'Please confirm your 4-digit PIN.'
-  if (pin !== confirmPin) return 'PIN entries do not match.'
+  if (!confirmPin) return 'Please re-enter your 4-digit PIN to confirm.'
+  if (pin !== confirmPin) return 'Both PIN numbers must match.'
   return ''
 }

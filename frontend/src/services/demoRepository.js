@@ -6,7 +6,7 @@
  * and NEVER persisted in localStorage or sessionStorage.
  */
 
-const STORE_KEY = 'nivora_demo_store_v1'
+const STORE_KEY = 'nivora_demo_store_v2'
 const FORBIDDEN_KEYS = new Set([
   'password',
   'confirmPassword',

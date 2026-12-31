@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../hooks/useToast'
 import { EMPLOYMENT_OPTIONS } from '../../services/mock/mockData'
+import { INDIAN_STATES_AND_UTS } from '../../utils/indianLocations'
 import { validateProfileForm } from '../../utils/validators'
 import './ProfilePage.css'
 
@@ -19,11 +20,12 @@ function mapUserToForm(user) {
     fullName: user?.fullName ?? '',
     email: user?.email ?? '',
     mobile: user?.mobile ?? '',
-    addressLine: user?.addressLine ?? '',
+    houseFlatNumber: user?.houseFlatNumber ?? '',
+    streetArea: user?.streetArea ?? '',
     city: user?.city ?? '',
     state: user?.state ?? '',
-    postalCode: user?.postalCode ?? '',
-    country: user?.country ?? 'United States',
+    pinCode: user?.pinCode ?? '',
+    country: user?.country ?? 'India',
     employmentStatus: user?.employmentStatus ?? '',
     employerName: user?.employerName ?? '',
     jobTitle: user?.jobTitle ?? '',
@@ -42,7 +44,7 @@ function getInitials(name = '') {
 }
 
 /**
- * Customer profile viewing and editing interface (route: /profile).
+ * Customer profile viewing and editing interface localized for India (route: /profile).
  */
 function ProfilePage() {
   const { user, updateProfile } = useAuth()
@@ -85,7 +87,7 @@ function ProfilePage() {
       setErrors(validationErrors)
       setStatusMessage({
         tone: 'error',
-        text: 'Please correct the highlighted fields before saving.',
+        text: 'Please fix the highlighted fields before saving.',
       })
       return
     }
@@ -97,17 +99,17 @@ function ProfilePage() {
       setIsEditing(false)
       setStatusMessage({
         tone: 'success',
-        text: 'Your profile information has been saved for this demo session.',
+        text: 'Your details have been saved for this demo session.',
       })
       showToast({
         tone: 'success',
-        title: 'Profile updated',
-        message: 'Changes saved successfully.',
+        title: 'Profile saved',
+        message: 'Your changes have been updated.',
       })
     } catch (error) {
       setStatusMessage({
         tone: 'error',
-        text: error.message || 'Unable to save profile changes right now.',
+        text: error.message || 'We could not save your changes right now. Please try again.',
       })
     } finally {
       setSaving(false)
@@ -123,7 +125,7 @@ function ProfilePage() {
             {getInitials(user?.fullName)}
           </span>
           <div>
-            <h1 className="nv-profile-name">{user?.fullName || 'Customer Profile'}</h1>
+            <h1 className="nv-profile-name">{user?.fullName || 'My Profile'}</h1>
             <p className="nv-profile-email">{user?.email}</p>
             <div className="nv-profile-badges">
               <Badge tone="neutral">
@@ -131,7 +133,7 @@ function ProfilePage() {
               </Badge>
               {user?.isDemoAccount && (
                 <Badge tone="warning" dot>
-                  Synthetic Demo Profile
+                  Demo Profile
                 </Badge>
               )}
             </div>
@@ -158,9 +160,9 @@ function ProfilePage() {
         {/* Personal & Contact */}
         <Card padding="lg">
           <div className="nv-profile-section-header">
-            <h2 className="nv-profile-section-title">Personal &amp; Contact Information</h2>
+            <h2 className="nv-profile-section-title">Your personal details</h2>
             <p className="nv-profile-section-desc">
-              Used to identify your account and deliver application updates.
+              We use these details to identify your account and send application updates.
             </p>
           </div>
 
@@ -188,46 +190,56 @@ function ProfilePage() {
             />
 
             <Input
-              label="Mobile number"
+              label="Mobile number (+91)"
               name="mobile"
               type="tel"
               value={values.mobile}
               onChange={handleChange}
               error={errors.mobile}
               disabled={!isEditing || saving}
-              placeholder="+1 (555) 010-2040"
+              placeholder="+91 98765 43210"
+              hint="10-digit Indian mobile number."
               required
             />
           </div>
         </Card>
 
-        {/* Residential Address */}
+        {/* Indian Home Address */}
         <Card padding="lg">
           <div className="nv-profile-section-header">
-            <h2 className="nv-profile-section-title">Residential Address</h2>
+            <h2 className="nv-profile-section-title">Your home address</h2>
             <p className="nv-profile-section-desc">
               <MapPin
                 size={13}
                 style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }}
                 aria-hidden="true"
               />
-              Synthetic demo address shown when exploring the demo profile.
+              Where we can reach you and send your physical card.
             </p>
           </div>
 
           <div className="nv-profile-grid">
-            <div className="nv-profile-grid__full">
-              <Input
-                label="Street address"
-                name="addressLine"
-                value={values.addressLine}
-                onChange={handleChange}
-                error={errors.addressLine}
-                disabled={!isEditing || saving}
-                placeholder="480 Market Street, Apt 12B"
-                required
-              />
-            </div>
+            <Input
+              label="House / Flat number"
+              name="houseFlatNumber"
+              value={values.houseFlatNumber}
+              onChange={handleChange}
+              error={errors.houseFlatNumber}
+              disabled={!isEditing || saving}
+              placeholder="Flat 402, Lotus Residency"
+              required
+            />
+
+            <Input
+              label="Street / Area"
+              name="streetArea"
+              value={values.streetArea}
+              onChange={handleChange}
+              error={errors.streetArea}
+              disabled={!isEditing || saving}
+              placeholder="100 Feet Road, Indiranagar"
+              required
+            />
 
             <Input
               label="City"
@@ -236,29 +248,33 @@ function ProfilePage() {
               onChange={handleChange}
               error={errors.city}
               disabled={!isEditing || saving}
-              placeholder="San Francisco"
+              placeholder="Bengaluru"
               required
             />
 
-            <Input
-              label="State / Province"
+            <Select
+              label="State / Union Territory"
               name="state"
+              options={INDIAN_STATES_AND_UTS}
+              placeholder="Select state"
               value={values.state}
               onChange={handleChange}
               error={errors.state}
               disabled={!isEditing || saving}
-              placeholder="CA"
               required
             />
 
             <Input
-              label="Postal code"
-              name="postalCode"
-              value={values.postalCode}
+              label="PIN code"
+              name="pinCode"
+              inputMode="numeric"
+              maxLength={6}
+              value={values.pinCode}
               onChange={handleChange}
-              error={errors.postalCode}
+              error={errors.pinCode}
               disabled={!isEditing || saving}
-              placeholder="94105"
+              placeholder="560038"
+              hint="6-digit Indian postal PIN code."
               required
             />
 
@@ -272,25 +288,26 @@ function ProfilePage() {
           </div>
         </Card>
 
-        {/* Employment Details */}
+        {/* Work & Income */}
         <Card padding="lg">
           <div className="nv-profile-section-header">
-            <h2 className="nv-profile-section-title">Employment &amp; Income Details</h2>
+            <h2 className="nv-profile-section-title">Work &amp; income details</h2>
             <p className="nv-profile-section-desc">
               <Briefcase
                 size={13}
                 style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }}
                 aria-hidden="true"
               />
-              Final credit scoring is always computed server-side by Spring Boot.
+              Final credit checks are always completed by our backend server.
             </p>
           </div>
 
           <div className="nv-profile-grid">
             <Select
-              label="Employment status"
+              label="What do you do?"
               name="employmentStatus"
               options={EMPLOYMENT_OPTIONS}
+              placeholder="Select an option"
               value={values.employmentStatus}
               onChange={handleChange}
               error={errors.employmentStatus}
@@ -299,27 +316,27 @@ function ProfilePage() {
             />
 
             <Input
-              label="Employer / company"
+              label="Company, college, or business name"
               name="employerName"
               value={values.employerName}
               onChange={handleChange}
               error={errors.employerName}
               disabled={!isEditing || saving}
-              placeholder="Company name"
+              placeholder="Tata Consultancy Services"
               required
             />
 
             <Input
-              label="Job title"
+              label="Role / Job title"
               name="jobTitle"
               value={values.jobTitle}
               onChange={handleChange}
               disabled={!isEditing || saving}
-              placeholder="Role or title"
+              placeholder="Software Engineer"
             />
 
             <Input
-              label="Annual income (USD)"
+              label="Your yearly income (₹)"
               name="annualIncome"
               type="number"
               min="0"
@@ -328,7 +345,8 @@ function ProfilePage() {
               onChange={handleChange}
               error={errors.annualIncome}
               disabled={!isEditing || saving}
-              placeholder="120000"
+              placeholder="150000"
+              hint="Enter total amount in Indian Rupees (₹)."
               required
             />
           </div>
@@ -351,7 +369,7 @@ function ProfilePage() {
               loading={saving}
               leftIcon={<Save size={16} aria-hidden="true" />}
             >
-              {saving ? 'Saving changes...' : 'Save changes'}
+              {saving ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         )}

@@ -1,15 +1,15 @@
-import { formatCurrency } from './formatters.js'
+import { formatCurrency, formatIndianDate } from './formatters.js'
 
 /**
- * Single source of truth for dynamic employment types, financial options,
- * income annualization, and filtered summary row generation.
+ * Single source of truth for Indian-localized employment types, financial options,
+ * income calculation, and filtered summary row generation.
  */
 
 export const DYNAMIC_EMPLOYMENT_TYPES = [
   { value: 'student', label: 'Student' },
   { value: 'salaried', label: 'Salaried Employee' },
-  { value: 'self-employed', label: 'Self-Employed' },
-  { value: 'unemployed', label: 'Unemployed' },
+  { value: 'self-employed', label: 'Self-Employed / Business Owner' },
+  { value: 'unemployed', label: 'Currently Not Working' },
 ]
 
 export const STUDY_YEAR_OPTIONS = [
@@ -23,28 +23,28 @@ export const STUDY_YEAR_OPTIONS = [
 
 export const PAYMENT_FREQUENCY_OPTIONS = [
   { value: 'monthly', label: 'Monthly' },
-  { value: 'bi-weekly', label: 'Bi-weekly' },
+  { value: 'bi-weekly', label: 'Every two weeks' },
   { value: 'weekly', label: 'Weekly' },
-  { value: 'semi-monthly', label: 'Semi-monthly' },
+  { value: 'semi-monthly', label: 'Twice a month' },
 ]
 
 export const BUSINESS_TYPE_OPTIONS = [
   { value: 'sole-proprietorship', label: 'Sole Proprietorship' },
-  { value: 'llc', label: 'LLC / Limited Liability' },
-  { value: 'partnership', label: 'Partnership' },
-  { value: 'corporation', label: 'Corporation' },
+  { value: 'llp', label: 'LLP (Limited Liability Partnership)' },
+  { value: 'partnership', label: 'Partnership Firm' },
+  { value: 'private-limited', label: 'Private Limited Company' },
   { value: 'freelance', label: 'Freelance / Consulting' },
 ]
 
 export const BUSINESS_REGISTRATION_OPTIONS = [
-  { value: 'registered', label: 'Registered Business' },
-  { value: 'pending', label: 'Registration Pending' },
-  { value: 'unregistered', label: 'Unregistered / Independent' },
+  { value: 'registered', label: 'Registered (GST / Udyam / MCA)' },
+  { value: 'pending', label: 'Registration in progress' },
+  { value: 'unregistered', label: 'Not registered / Independent' },
 ]
 
 export const OCCUPATION_STATUS_OPTIONS = [
-  { value: 'job-seeking', label: 'Actively Seeking Employment' },
-  { value: 'career-break', label: 'Career Break / Sabbatical' },
+  { value: 'job-seeking', label: 'Looking for a job' },
+  { value: 'career-break', label: 'Taking a career break' },
   { value: 'homemaker', label: 'Homemaker / Caregiver' },
   { value: 'retired', label: 'Retired' },
   { value: 'other', label: 'Other' },
@@ -62,8 +62,8 @@ function getOptionLabel(options, value) {
 }
 
 /**
- * Computes effective annual income across ALL employment types without ever
- * assuming students or unemployed applicants have zero income.
+ * Computes effective yearly income across ALL employment types without ever
+ * assuming students or non-working applicants have zero income.
  */
 export function computeEffectiveAnnualIncome(values = {}) {
   const type = values.employmentType
@@ -93,65 +93,73 @@ export function computeEffectiveAnnualIncome(values = {}) {
     return otherAnnual + supportAnnual
   }
 
-  // Fallback if employmentType not yet chosen
   return toNonNegativeNumber(values.annualSalary)
 }
 
-/**
- * Returns only relevant, non-empty employment summary rows for Review & Tracking.
- */
+export function formatFullIndianAddress(values = {}) {
+  const parts = [
+    values.houseFlatNumber?.trim(),
+    values.streetArea?.trim(),
+    values.city?.trim(),
+    values.state?.trim(),
+    values.pinCode ? `PIN ${String(values.pinCode).trim()}` : '',
+    values.country?.trim() || 'India',
+  ]
+  return parts.filter(Boolean).join(', ')
+}
+
 export function getEmploymentSummaryRows(values = {}) {
   const type = values.employmentType
   const rows = [
-    { label: 'Employment Type', value: getOptionLabel(DYNAMIC_EMPLOYMENT_TYPES, type) },
+    { label: 'What you do', value: getOptionLabel(DYNAMIC_EMPLOYMENT_TYPES, type) },
   ]
 
   if (type === 'student') {
     rows.push(
       { label: 'College / University', value: values.collegeName?.trim() },
       { label: 'Course / Degree', value: values.courseDegree?.trim() },
-      { label: 'Current Year of Study', value: getOptionLabel(STUDY_YEAR_OPTIONS, values.currentYearOfStudy) },
-      { label: 'Expected Graduation Year', value: values.expectedGraduationYear ? String(values.expectedGraduationYear) : '' },
-      { label: 'Income Source', value: values.studentIncomeSource?.trim() },
+      { label: 'Current year', value: getOptionLabel(STUDY_YEAR_OPTIONS, values.currentYearOfStudy) },
+      { label: 'Expected finish year', value: values.expectedGraduationYear ? String(values.expectedGraduationYear) : '' },
+      { label: 'Income source', value: values.studentIncomeSource?.trim() },
     )
   } else if (type === 'salaried') {
     rows.push(
-      { label: 'Company Name', value: values.companyName?.trim() },
-      { label: 'Job Title', value: values.jobTitle?.trim() },
-      { label: 'Employment Start Date', value: values.employmentStartDate },
+      { label: 'Company name', value: values.companyName?.trim() },
+      { label: 'Job title', value: values.jobTitle?.trim() },
+      { label: 'Start date', value: values.employmentStartDate ? formatIndianDate(values.employmentStartDate) : '' },
       {
-        label: 'Annual Salary',
+        label: 'Your yearly salary',
         value: values.annualSalary !== '' && values.annualSalary !== undefined
           ? formatCurrency(toNonNegativeNumber(values.annualSalary))
           : '',
       },
       {
-        label: 'Work Experience',
+        label: 'Work experience',
         value: values.workExperience !== '' && values.workExperience !== undefined
           ? `${values.workExperience} years`
           : '',
       },
       {
-        label: 'Payment Frequency',
+        label: 'How often you get paid',
         value: getOptionLabel(PAYMENT_FREQUENCY_OPTIONS, values.salaryPaymentFrequency),
       },
     )
   } else if (type === 'self-employed') {
     rows.push(
-      { label: 'Business Name', value: values.businessName?.trim() },
-      { label: 'Business Type', value: getOptionLabel(BUSINESS_TYPE_OPTIONS, values.businessType) },
+      { label: 'Business name', value: values.businessName?.trim() },
+      { label: 'Business type', value: getOptionLabel(BUSINESS_TYPE_OPTIONS, values.businessType) },
       {
-        label: 'Registration Status',
+        label: 'Registration status',
         value: getOptionLabel(BUSINESS_REGISTRATION_OPTIONS, values.businessRegistrationStatus),
       },
       {
-        label: 'Years in Business',
+        label: 'Years in business',
         value: values.yearsInBusiness !== '' && values.yearsInBusiness !== undefined
           ? `${values.yearsInBusiness} years`
           : '',
       },
       {
-        label: 'Annual Business Income',
+        label: 'Your yearly business income',
         value: values.annualBusinessIncome !== '' && values.annualBusinessIncome !== undefined
           ? formatCurrency(toNonNegativeNumber(values.annualBusinessIncome))
           : '',
@@ -160,20 +168,17 @@ export function getEmploymentSummaryRows(values = {}) {
   } else if (type === 'unemployed') {
     rows.push(
       {
-        label: 'Current Occupation Status',
+        label: 'Current status',
         value: getOptionLabel(OCCUPATION_STATUS_OPTIONS, values.currentOccupationStatus),
       },
-      { label: 'Other Income Sources', value: values.otherIncomeSources?.trim() },
-      { label: 'Financial Support', value: values.financialSupportInfo?.trim() },
+      { label: 'Other income sources', value: values.otherIncomeSources?.trim() },
+      { label: 'Financial support details', value: values.financialSupportInfo?.trim() },
     )
   }
 
   return rows.filter((row) => Boolean(row.value))
 }
 
-/**
- * Returns only relevant, non-empty financial summary rows for Review & Tracking.
- */
 export function getFinancialSummaryRows(values = {}) {
   const type = values.employmentType
   const rows = []
@@ -186,46 +191,42 @@ export function getFinancialSummaryRows(values = {}) {
   }
 
   if (type === 'student') {
-    pushMoney('Part-Time Income (Monthly)', values.partTimeIncome)
-    pushMoney('Other Income (Monthly)', values.otherIncomeAmount)
+    pushMoney('Part-time income (monthly)', values.partTimeIncome)
+    pushMoney('Other income (monthly)', values.otherIncomeAmount)
     if (values.otherIncomeSources?.trim()) {
-      rows.push({ label: 'Other Income Details', value: values.otherIncomeSources.trim() })
+      rows.push({ label: 'Other income details', value: values.otherIncomeSources.trim() })
     }
-    pushMoney('Financial Support (Monthly)', values.financialSupportAmount)
+    pushMoney('Family / scholarship support (monthly)', values.financialSupportAmount)
     if (values.financialSupportInfo?.trim()) {
-      rows.push({ label: 'Financial Support Details', value: values.financialSupportInfo.trim() })
+      rows.push({ label: 'Support details', value: values.financialSupportInfo.trim() })
     }
   } else if (type === 'salaried') {
-    pushMoney('Monthly Salary', values.monthlySalary)
-    pushMoney('Annual Salary', values.annualSalary)
-    pushMoney('Existing Monthly Obligations', values.existingObligations)
+    pushMoney('Monthly salary', values.monthlySalary)
+    pushMoney('Your yearly salary', values.annualSalary)
+    pushMoney('Existing loans or monthly payments', values.existingObligations)
   } else if (type === 'self-employed') {
-    pushMoney('Monthly Business Income', values.monthlyBusinessIncome)
-    pushMoney('Annual Business Income', values.annualBusinessIncome)
-    pushMoney('Existing Monthly Obligations', values.existingObligations)
+    pushMoney('Monthly business income', values.monthlyBusinessIncome)
+    pushMoney('Your yearly business income', values.annualBusinessIncome)
+    pushMoney('Existing loans or monthly payments', values.existingObligations)
   } else if (type === 'unemployed') {
-    pushMoney('Other Income (Monthly)', values.otherIncomeAmount)
+    pushMoney('Other income (monthly)', values.otherIncomeAmount)
     if (values.otherIncomeSources?.trim()) {
-      rows.push({ label: 'Other Income Details', value: values.otherIncomeSources.trim() })
+      rows.push({ label: 'Other income details', value: values.otherIncomeSources.trim() })
     }
-    pushMoney('Financial Support (Monthly)', values.financialSupportAmount)
+    pushMoney('Financial support (monthly)', values.financialSupportAmount)
     if (values.financialSupportInfo?.trim()) {
-      rows.push({ label: 'Financial Support Details', value: values.financialSupportInfo.trim() })
+      rows.push({ label: 'Support details', value: values.financialSupportInfo.trim() })
     }
-    pushMoney('Existing Monthly Obligations', values.existingObligations)
+    pushMoney('Existing loans or monthly payments', values.existingObligations)
   }
 
   if (values.existingCardsCount !== '' && values.existingCardsCount !== undefined) {
-    rows.push({ label: 'Existing Credit Cards', value: String(values.existingCardsCount) })
+    rows.push({ label: 'Existing credit cards', value: String(values.existingCardsCount) })
   }
 
   return rows.filter((row) => Boolean(row.value))
 }
 
-/**
- * Normalizes a legacy employment status from a user profile into one of the
- * 4 supported dynamic application employment types.
- */
 export function normalizeProfileEmploymentType(status = '') {
   if (status === 'student') return 'student'
   if (status === 'self-employed' || status === 'contractor') return 'self-employed'
@@ -244,17 +245,19 @@ export function createEmptyApplicationDraft(user) {
     annual && Number(annual) > 0 ? String(Math.round(Number(annual) / 12)) : ''
 
   return {
-    // Step 1: Personal
+    // Step 1: Personal & Indian address
     fullName: user?.fullName ?? '',
     dateOfBirth: '',
     email: user?.email ?? '',
     mobile: user?.mobile ?? '',
-    address: user?.addressLine ?? '',
+    houseFlatNumber: user?.houseFlatNumber ?? '',
+    streetArea: user?.streetArea ?? '',
     city: user?.city ?? '',
     state: user?.state ?? '',
-    postalCode: user?.postalCode ?? '',
+    pinCode: user?.pinCode ?? '',
+    country: user?.country ?? 'India',
 
-    // Step 2: Dynamic Employment (all fields retained when switching types!)
+    // Step 2: Dynamic Employment (all fields kept when switching types)
     employmentType: mappedEmployment,
 
     // Student
@@ -279,7 +282,7 @@ export function createEmptyApplicationDraft(user) {
     yearsInBusiness: '',
     annualBusinessIncome: mappedEmployment === 'self-employed' ? annual : '',
 
-    // Unemployed
+    // Currently Not Working
     currentOccupationStatus: '',
     otherIncomeSources: '',
     financialSupportInfo: '',

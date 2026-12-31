@@ -1,18 +1,10 @@
 import { computeEffectiveAnnualIncome } from './applicationSchema.js'
 
 /**
- * Demo-mode eligibility preview helper aligned with NIVORA business rules.
- * IMPORTANT: The Spring Boot backend is always the ultimate source of truth
- * for credit scoring, approvals, and credit limits.
- *
- * Rules:
- * 1. Existing stored credit score takes precedence when available.
- * 2. Two or more existing credit cards -> score 300 (Gold, $20,000 limit).
- * 3. Annual income/salary above $200,000 -> score 500 (Platinum, $40,000 limit).
- * 4. Annual income/salary $50,000–$200,000 -> score 150 (Visa, $10,000 limit).
- * 5. Annual income/salary below $50,000 -> score 50 (Additional Documents Required).
- *
- * Student status alone is NEVER used to determine eligibility.
+ * Demo-mode eligibility estimate helper using existing numeric business rules.
+ * IMPORTANT: Thresholds and limits are formatted in Indian Rupees (₹) WITHOUT
+ * applying an arbitrary exchange rate conversion. The backend team must confirm
+ * final INR thresholds and limits.
  */
 
 export const SCORE_OUTCOMES = {
@@ -25,7 +17,7 @@ export const SCORE_OUTCOMES = {
     creditLimit: 40000,
     status: 'Approved',
     tone: 'success',
-    reason: 'Annual income above $200,000 qualifies for our flagship Platinum tier estimate.',
+    reason: 'Your yearly income is above ₹2,00,000, matching our Platinum card estimate.',
   },
   300: {
     score: 300,
@@ -36,7 +28,7 @@ export const SCORE_OUTCOMES = {
     creditLimit: 20000,
     status: 'Approved',
     tone: 'success',
-    reason: 'Holding two or more existing credit cards maps to our Gold tier estimate.',
+    reason: 'Holding 2 or more existing credit cards matches our Gold card estimate.',
   },
   150: {
     score: 150,
@@ -47,19 +39,19 @@ export const SCORE_OUTCOMES = {
     creditLimit: 10000,
     status: 'Approved',
     tone: 'success',
-    reason: 'Annual income between $50,000 and $200,000 maps to our Visa tier estimate.',
+    reason: 'Your yearly income is between ₹50,000 and ₹2,00,000, matching our Visa card estimate.',
   },
   50: {
     score: 50,
-    tier: 'Document Review',
-    cardName: 'Additional Documents Required',
+    tier: 'Document Check',
+    cardName: 'We need a few more documents',
     variant: 'visa',
     network: 'MANUAL REVIEW',
     creditLimit: 0,
     status: 'Additional Documents Required',
     tone: 'warning',
     reason:
-      'Annual income below $50,000 is not an automatic rejection. Additional documentation is requested for fair manual review.',
+      'Your yearly income is below ₹50,000. This is not a rejection — we simply need a few more documents for a fair review.',
   },
 }
 
@@ -84,7 +76,7 @@ export function evaluateDemoEligibility({
       ...SCORE_OUTCOMES[existingCreditScore],
       effectiveAnnualIncome,
       source: 'existing_score',
-      reason: `Matched using existing stored credit score (${existingCreditScore}).`,
+      reason: `Matched using your saved score (${existingCreditScore}).`,
     }
   }
 
