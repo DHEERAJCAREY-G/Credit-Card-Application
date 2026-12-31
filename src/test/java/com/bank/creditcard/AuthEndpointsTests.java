@@ -12,6 +12,7 @@ import com.bank.creditcard.repository.UserRepository;
 import com.bank.creditcard.security.CustomUserDetailsService;
 import com.bank.creditcard.service.CurrentUserService;
 import com.bank.creditcard.service.LoginService;
+import com.bank.creditcard.service.LogoutService;
 import com.bank.creditcard.service.RegistrationService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -36,8 +37,10 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     RegistrationService.class,
     LoginService.class,
     CurrentUserService.class,
+    LogoutService.class,
     AuthEndpointsTests.InMemoryUserRepositoryConfig.class
 })
 class AuthEndpointsTests {
@@ -161,5 +165,43 @@ class AuthEndpointsTests {
                 .andExpect(jsonPath("$.email").value("alice@example.com"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.securityAnswers").doesNotExist());
+    }
+
+    @Test
+    void logoutRequiresAuthentication() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutRequiresCsrfToken() throws Exception {
+        MockHttpSession session = loginAsTestUser();
+
+        mockMvc.perform(post("/api/auth/logout").session(session))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void logoutInvalidatesSessionAndClearsCookie() throws Exception {
+        MockHttpSession session = loginAsTestUser();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Logout successful"))
+                .andExpect(cookie().maxAge("JSESSIONID", 0));
+
+        assertTrue(session.isInvalid());
+
+        MockHttpSession invalidatedRef = new MockHttpSession();
+        mockMvc.perform(get("/api/auth/me").session(invalidatedRef))
+                .andExpect(status().isUnauthorized());
     }
 }

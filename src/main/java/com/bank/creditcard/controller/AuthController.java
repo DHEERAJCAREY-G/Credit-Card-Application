@@ -3,10 +3,12 @@ package com.bank.creditcard.controller;
 import com.bank.creditcard.dto.request.RegisterRequest;
 import com.bank.creditcard.dto.request.LoginRequest;
 
+import com.bank.creditcard.dto.response.LogoutResponse;
 import com.bank.creditcard.dto.response.UserResponse;
 import com.bank.creditcard.dto.response.LoginResponse;
 
 import com.bank.creditcard.service.CurrentUserService;
+import com.bank.creditcard.service.LogoutService;
 import com.bank.creditcard.service.RegistrationService;
 import com.bank.creditcard.service.LoginService;
 
@@ -29,12 +31,28 @@ public class AuthController {
     private final RegistrationService registrationService;
     private final LoginService loginService;
     private final CurrentUserService currentUserService;
+    private final LogoutService logoutService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
 
         return ResponseEntity.ok(
                 currentUserService.getCurrentUser(authentication)
+        );
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<LogoutResponse> logout(
+            Authentication authentication,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+
+        return ResponseEntity.ok(
+                logoutService.logout(
+                    authentication,
+                    httpRequest,
+                    httpResponse
+                )
         );
     }
 
