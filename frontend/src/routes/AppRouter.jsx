@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import SupportChatbot from '../components/chatbot/SupportChatbot'
 import AuthLayout from '../layouts/AuthLayout'
 import DashboardLayout from '../layouts/DashboardLayout'
 import PublicLayout from '../layouts/PublicLayout'
@@ -77,6 +78,7 @@ function AppRouter() {
           </Route>
         </Route>
       </Routes>
+      <SupportChatbot />
     </BrowserRouter>
   )
 }
