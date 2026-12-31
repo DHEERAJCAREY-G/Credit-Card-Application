@@ -222,6 +222,7 @@
   max-width: 1220px;
   margin-inline: auto;
   padding: clamp(1.5rem, 3vw, 2.25rem);
+  padding-bottom: 8rem;
 }
 
 /* Mobile drawer */

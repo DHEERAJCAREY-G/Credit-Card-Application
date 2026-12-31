@@ -2,7 +2,8 @@
   position: fixed;
   top: calc(var(--navbar-height) + var(--space-3));
   right: var(--space-5);
-  z-index: calc(var(--z-modal) + 5);
+  z-index: 9999;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

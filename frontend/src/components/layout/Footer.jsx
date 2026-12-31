@@ -69,8 +69,8 @@ function Footer() {
             © {year} {BRAND.name}. All rights reserved.
           </span>
           <p className="nv-footer__disclaimer">
-            Demo environment: card imagery, sample digits, and preview limits use synthetic data.
-            Final credit eligibility and card limits are determined solely by the backend service.
+            Card imagery uses masked sample digits for display security. Credit eligibility and
+            limits are evaluated exclusively by the NIVORA banking backend.
           </p>
         </div>
       </div>

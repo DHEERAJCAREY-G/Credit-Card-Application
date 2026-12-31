@@ -85,7 +85,36 @@ function ApplyPage() {
 
   const handleChange = (event) => {
     const { name, type, value, checked } = event.target
-    updateDraft({ [name]: type === 'checkbox' ? checked : value })
+    const nextValue = type === 'checkbox' ? checked : value
+    const patch = { [name]: nextValue }
+
+    if (name === 'annualSalary') {
+      const annual = Number(nextValue)
+      patch.monthlySalary =
+        nextValue !== '' && Number.isFinite(annual) && annual >= 0
+          ? String(Math.round(annual / 12))
+          : ''
+    } else if (name === 'monthlySalary') {
+      const monthly = Number(nextValue)
+      patch.annualSalary =
+        nextValue !== '' && Number.isFinite(monthly) && monthly >= 0
+          ? String(Math.round(monthly * 12))
+          : ''
+    } else if (name === 'annualBusinessIncome') {
+      const annual = Number(nextValue)
+      patch.monthlyBusinessIncome =
+        nextValue !== '' && Number.isFinite(annual) && annual >= 0
+          ? String(Math.round(annual / 12))
+          : ''
+    } else if (name === 'monthlyBusinessIncome') {
+      const monthly = Number(nextValue)
+      patch.annualBusinessIncome =
+        nextValue !== '' && Number.isFinite(monthly) && monthly >= 0
+          ? String(Math.round(monthly * 12))
+          : ''
+    }
+
+    updateDraft(patch)
 
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }))
@@ -121,7 +150,7 @@ function ApplyPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (submitting) return
+    if (currentStep !== 4 || submitting) return
 
     const allErrors = validateCompleteApplication(values)
     if (Object.keys(allErrors).length > 0) {
@@ -189,12 +218,12 @@ function ApplyPage() {
     <div className="nv-apply">
       <div className="nv-apply-header">
         <div>
-          <Badge tone="warning" dot>
-            Demo Application Form (₹ INR)
+          <Badge tone="accent" dot>
+            Credit Card Application (₹ INR)
           </Badge>
           <h1 className="nv-apply-title">Apply for a NIVORA Credit Card</h1>
           <p className="nv-apply-subtitle">
-            Complete four short steps. Your answers are saved automatically for this demo session,
+            Complete four short steps. Your progress is saved automatically to your account,
             and the questions adjust to what you do.
           </p>
         </div>
@@ -594,7 +623,7 @@ function ApplyPage() {
                 )}
               </div>
 
-              {values.employmentType && renderEligibilityBanner('Live Estimate')}
+              {values.employmentType && renderEligibilityBanner('Eligibility Preview')}
             </div>
           )}
 
@@ -826,13 +855,13 @@ function ApplyPage() {
                     value={values.existingCardsCount}
                     onChange={handleChange}
                     error={errors.existingCardsCount}
-                    hint="Having 2 or more existing cards gives a demo score of 300 (Gold card estimate)."
+                    hint="Holding 2 or more existing cards maps to a credit score of 300 (Gold tier)."
                     required
                   />
                 </div>
               </div>
 
-              {renderEligibilityBanner('Updated Estimate')}
+              {renderEligibilityBanner('Updated Preview')}
             </div>
           )}
 
@@ -846,7 +875,7 @@ function ApplyPage() {
                 </p>
               </div>
 
-              {renderEligibilityBanner('Estimated Card Match')}
+              {renderEligibilityBanner('Card Match Preview')}
 
               {/* Personal summary */}
               <div className="nv-review-block">
@@ -960,8 +989,8 @@ function ApplyPage() {
                     onChange={handleChange}
                   />
                   <span>
-                    I confirm these details are correct and understand this is a demo submission
-                    (final approval comes from the backend server).
+                    I confirm these details are accurate and authorize NIVORA to evaluate my
+                    credit card application.
                   </span>
                 </label>
                 {errors.confirmed && (
@@ -993,6 +1022,7 @@ function ApplyPage() {
 
             {currentStep < 4 ? (
               <Button
+                key="next-step-btn"
                 type="button"
                 variant="primary"
                 rightIcon={<ArrowRight size={16} aria-hidden="true" />}
@@ -1002,6 +1032,7 @@ function ApplyPage() {
               </Button>
             ) : (
               <Button
+                key="submit-app-btn"
                 type="submit"
                 variant="primary"
                 size="lg"

@@ -33,15 +33,15 @@ function CardsPage() {
 
   return (
     <div className="nv-cards-page">
-      <div className="nv-cards-header">
+        <div className="nv-cards-header">
         <div>
-          <Badge tone="warning" dot>
-            {cards.length > 0 ? `${cards.length} Active Demo Card${cards.length > 1 ? 's' : ''}` : 'Demo Wallet'}
+          <Badge tone={cards.length > 0 ? 'accent' : 'neutral'} dot>
+            {cards.length > 0 ? `${cards.length} Active Card${cards.length > 1 ? 's' : ''}` : 'Card Wallet'}
           </Badge>
           <h1 className="nv-cards-title">My Credit Cards</h1>
           <p className="nv-cards-subtitle">
             Cards shown below belong exclusively to <strong>{user?.fullName}</strong>. View masked
-            details, credit limits, available credit, and launch first-time PIN setup safely.
+            details, credit limits, available credit, and complete first-time PIN setup safely.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ function CardsPage() {
         <EmptyState
           icon={<CreditCard size={24} />}
           title="No approved credit cards yet"
-          description="Submit a dynamic credit card application to receive a demo card estimate linked to your profile."
+          description="Submit a credit card application to receive an approved card linked to your profile."
           action={
             <Button to={ROUTES.APPLY} variant="primary" size="sm">
               Start an application

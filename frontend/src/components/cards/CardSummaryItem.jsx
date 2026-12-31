@@ -68,7 +68,7 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
 
         <div className="nv-util-bar">
           <div className="nv-util-bar__labels">
-            <span>Amount used (demo): {formatCurrency(usedAmount)}</span>
+            <span>Amount used: {formatCurrency(usedAmount)}</span>
             <span>{utilizationPct}% of limit</span>
           </div>
           <div

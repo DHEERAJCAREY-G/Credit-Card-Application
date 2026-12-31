@@ -51,20 +51,22 @@ function ProfilePage() {
   const { showToast } = useToast()
 
   const [isEditing, setIsEditing] = useState(false)
-  const [values, setValues] = useState(() => mapUserToForm(user))
+  const [draftValues, setDraftValues] = useState(() => mapUserToForm(user))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [statusMessage, setStatusMessage] = useState(null)
 
+  const values = isEditing ? draftValues : mapUserToForm(user)
+
   const handleStartEdit = () => {
-    setValues(mapUserToForm(user))
+    setDraftValues(mapUserToForm(user))
     setErrors({})
     setStatusMessage(null)
     setIsEditing(true)
   }
 
   const handleCancel = () => {
-    setValues(mapUserToForm(user))
+    setDraftValues(mapUserToForm(user))
     setErrors({})
     setStatusMessage(null)
     setIsEditing(false)
@@ -72,7 +74,7 @@ function ProfilePage() {
 
   const handleChange = (event) => {
     const { name, value } = event.target
-    setValues((prev) => ({ ...prev, [name]: value }))
+    setDraftValues((prev) => ({ ...prev, [name]: value }))
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }))
     }
@@ -99,7 +101,7 @@ function ProfilePage() {
       setIsEditing(false)
       setStatusMessage({
         tone: 'success',
-        text: 'Your details have been saved for this demo session.',
+        text: 'Your profile details have been saved to your account.',
       })
       showToast({
         tone: 'success',
@@ -185,7 +187,8 @@ function ProfilePage() {
               value={values.email}
               onChange={handleChange}
               error={errors.email}
-              disabled={!isEditing || saving}
+              disabled
+              hint="Your sign-in email cannot be changed."
               required
             />
 

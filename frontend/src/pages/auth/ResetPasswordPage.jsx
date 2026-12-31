@@ -311,11 +311,13 @@ function ResetPasswordPage() {
         </form>
       )}
 
-      <p className="nv-auth-footer">
-        <Link to={ROUTES.LOGIN} className="nv-auth-inline-link">
-          Back to sign in
-        </Link>
-      </p>
+      {!completed && (
+        <p className="nv-auth-footer">
+          <Link to={ROUTES.LOGIN} className="nv-auth-inline-link">
+            Back to sign in
+          </Link>
+        </p>
+      )}
     </Card>
   )
 }

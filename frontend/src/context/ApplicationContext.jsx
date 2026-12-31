@@ -12,8 +12,7 @@ import { createEmptyApplicationDraft } from '../utils/applicationSchema'
 import { APPLICATION_STATUS } from '../services/mock/mockApplicationData'
 import { ApplicationContext } from './applicationContextObject'
 
-function deriveCreditScoreSummary(user, applications) {
-  // Stored credit score takes precedence when available (demo customer profile).
+function deriveCreditScoreSummary(user, applications, storedScoreRecord) {
   if (user?.isDemoAccount) {
     return {
       value: 300,
@@ -21,23 +20,25 @@ function deriveCreditScoreSummary(user, applications) {
       tier: 'Gold',
       category: 'Established Credit',
       explanation:
-        'Existing stored demo credit score (300) takes priority in eligibility previews. Actual scoring is always determined by the backend.',
-      lastUpdated: 'Stored demo score',
+        'Existing stored credit score (300) takes priority in eligibility checks.',
+      lastUpdated: 'Stored score',
     }
   }
 
   const latestScored = applications.find(
     (app) => app.score !== null && app.score !== undefined,
   )
+  const scoreValue =
+    storedScoreRecord?.creditScore ?? latestScored?.score ?? null
 
-  if (!latestScored) {
+  if (scoreValue === null || scoreValue === undefined) {
     return {
       value: null,
       max: 500,
       tier: 'Pending',
       category: 'Not Evaluated Yet',
       explanation:
-        'Submit your first credit card application to receive a demo score estimate and matched card tier.',
+        'Submit your first credit card application to receive your credit score and matched card tier.',
       lastUpdated: 'Awaiting first application',
     }
   }
@@ -48,53 +49,80 @@ function deriveCreditScoreSummary(user, applications) {
     150: { tier: 'Visa', category: 'Good Standing' },
     50: { tier: 'Review', category: 'Document Review' },
   }
-  const meta = tierMap[latestScored.score] || { tier: 'Review', category: 'Evaluated' }
+  const meta = tierMap[scoreValue] || { tier: 'Review', category: 'Evaluated' }
 
   return {
-    value: latestScored.score,
+    value: scoreValue,
     max: 500,
     tier: meta.tier,
     category: meta.category,
-    explanation: latestScored.eligibilityReason || latestScored.summary,
-    lastUpdated: `Estimated from ${latestScored.id} · ${latestScored.submittedAt}`,
+    explanation:
+      latestScored?.eligibilityReason ||
+      latestScored?.summary ||
+      'Evaluated and stored by the backend credit scoring engine.',
+    lastUpdated: latestScored
+      ? `Updated ${latestScored.submittedAt}`
+      : 'Stored credit score',
   }
 }
 
 /**
- * Centralized reactive state for customer applications, issued demo cards,
- * and persistent non-sensitive form drafts.
+ * Centralized reactive state for customer applications, credit score, cards,
+ * and database-backed in-progress form drafts.
  */
 export function ApplicationProvider({ children }) {
   const { user } = useAuth()
   const userId = user?.id ?? null
+  const userRef = useRef(user)
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
 
   const [storeState, setStoreState] = useState({
     userId: null,
     applications: [],
     cards: [],
+    storedCreditScore: null,
     draft: null,
     error: '',
   })
 
   const [submitting, setSubmitting] = useState(false)
   const submitGuardRef = useRef(false)
+  const draftSaveTimerRef = useRef(null)
 
   useEffect(() => {
     if (!userId) return undefined
     let active = true
+    const currentUser = userRef.current
 
     Promise.all([
-      applicationService.getApplications(user),
-      cardService.getCreditCards(user),
+      applicationService.getApplications(currentUser),
+      cardService.getCreditCards(currentUser),
+      APP_CONFIG.useMockData
+        ? Promise.resolve(getUserDraft(userId))
+        : applicationService.getApplicationDraft(),
     ])
-      .then(([applications, cards]) => {
+      .then(async ([applications, cards, serverDraft]) => {
         if (!active) return
-        const storedDraft = getUserDraft(userId)
+        let storedCreditScore = null
+        const firstCustomerId = applications.find((a) => a.customerId)?.customerId
+        if (!APP_CONFIG.useMockData && firstCustomerId) {
+          try {
+            storedCreditScore = await applicationService.getCustomerCreditScore(
+              firstCustomerId,
+            )
+          } catch {
+            storedCreditScore = null
+          }
+        }
+        if (!active) return
         setStoreState({
           userId,
           applications,
           cards,
-          draft: storedDraft || createEmptyApplicationDraft(user),
+          storedCreditScore,
+          draft: serverDraft || createEmptyApplicationDraft(currentUser),
           error: '',
         })
       })
@@ -104,7 +132,8 @@ export function ApplicationProvider({ children }) {
           userId,
           applications: [],
           cards: [],
-          draft: createEmptyApplicationDraft(user),
+          storedCreditScore: null,
+          draft: createEmptyApplicationDraft(currentUser),
           error: err.message || 'Unable to load customer application data.',
         })
       })
@@ -112,7 +141,7 @@ export function ApplicationProvider({ children }) {
     return () => {
       active = false
     }
-  }, [user, userId])
+  }, [userId])
 
   const isLoading = Boolean(userId && storeState.userId !== userId)
   const applications = useMemo(
@@ -123,6 +152,8 @@ export function ApplicationProvider({ children }) {
     () => (userId && storeState.userId === userId ? storeState.cards : []),
     [userId, storeState.userId, storeState.cards],
   )
+  const storedCreditScore =
+    userId && storeState.userId === userId ? storeState.storedCreditScore : null
   const draft =
     userId && storeState.userId === userId && storeState.draft
       ? storeState.draft
@@ -135,11 +166,21 @@ export function ApplicationProvider({ children }) {
       applicationService.getApplications(user),
       cardService.getCreditCards(user),
     ])
+    let nextScore = null
+    const firstCustomerId = nextApps.find((a) => a.customerId)?.customerId
+    if (!APP_CONFIG.useMockData && firstCustomerId) {
+      try {
+        nextScore = await applicationService.getCustomerCreditScore(firstCustomerId)
+      } catch {
+        nextScore = null
+      }
+    }
     setStoreState((prev) => ({
       ...prev,
       userId: user.id,
       applications: nextApps,
       cards: nextCards,
+      storedCreditScore: nextScore,
       error: '',
     }))
   }, [user])
@@ -148,26 +189,43 @@ export function ApplicationProvider({ children }) {
     (updater) => {
       if (!userId) return
       setStoreState((prev) => {
-        const baseDraft = prev.draft || createEmptyApplicationDraft(user)
+        const baseDraft = prev.draft || createEmptyApplicationDraft(userRef.current)
         const nextDraft =
           typeof updater === 'function' ? updater(baseDraft) : { ...baseDraft, ...updater }
-        saveUserDraft(userId, nextDraft)
+        if (APP_CONFIG.useMockData) {
+          saveUserDraft(userId, nextDraft)
+        } else {
+          if (draftSaveTimerRef.current) {
+            clearTimeout(draftSaveTimerRef.current)
+          }
+          draftSaveTimerRef.current = setTimeout(() => {
+            applicationService.saveApplicationDraft(nextDraft)
+          }, 450)
+        }
         return { ...prev, draft: nextDraft }
       })
     },
-    [user, userId],
+    [userId],
   )
 
   const resetDraft = useCallback(() => {
     if (!userId) return
-    clearUserDraft(userId)
+    if (draftSaveTimerRef.current) {
+      clearTimeout(draftSaveTimerRef.current)
+    }
+    if (APP_CONFIG.useMockData) {
+      clearUserDraft(userId)
+    } else {
+      applicationService.clearApplicationDraft()
+    }
     setStoreState((prev) => ({
       ...prev,
-      draft: createEmptyApplicationDraft(user),
+      draft: createEmptyApplicationDraft(userRef.current),
     }))
-  }, [user, userId])
+  }, [userId])
 
-  const existingCreditScore = user?.isDemoAccount ? 300 : null
+  const existingCreditScore =
+    storedCreditScore?.creditScore ?? (user?.isDemoAccount ? 300 : null)
 
   const submitApplication = useCallback(
     async (formValues) => {
@@ -184,14 +242,31 @@ export function ApplicationProvider({ children }) {
           user,
           existingCreditScore,
         )
-        clearUserDraft(user.id)
+        if (draftSaveTimerRef.current) {
+          clearTimeout(draftSaveTimerRef.current)
+        }
+        if (APP_CONFIG.useMockData) {
+          clearUserDraft(user.id)
+        } else {
+          applicationService.clearApplicationDraft()
+        }
 
         let nextCards = issuedCard ? [issuedCard] : null
+        let nextScore = storedCreditScore
         if (!APP_CONFIG.useMockData) {
           try {
             nextCards = await cardService.getCreditCards(user)
           } catch {
             // Fall back to issuedCard if card listing refresh fails
+          }
+          if (application.customerId) {
+            try {
+              nextScore = await applicationService.getCustomerCreditScore(
+                application.customerId,
+              )
+            } catch {
+              // Ignore if credit score not created yet
+            }
           }
         }
 
@@ -203,6 +278,7 @@ export function ApplicationProvider({ children }) {
             : issuedCard
               ? [issuedCard, ...prev.cards]
               : prev.cards,
+          storedCreditScore: nextScore,
           draft: createEmptyApplicationDraft(user),
         }))
 
@@ -212,7 +288,7 @@ export function ApplicationProvider({ children }) {
         setSubmitting(false)
       }
     },
-    [user, existingCreditScore],
+    [user, existingCreditScore, storedCreditScore],
   )
 
   const setupCardPin = useCallback(
@@ -221,6 +297,11 @@ export function ApplicationProvider({ children }) {
       const result = await cardService.setupCardPin(cardId, user, pinPayload)
       setStoreState((prev) => ({
         ...prev,
+        applications: prev.applications.map((app) =>
+          app.id === cardId || app.cardId === cardId
+            ? { ...app, firstTimeLogin: false }
+            : app,
+        ),
         cards: prev.cards.map((card) =>
           card.id === cardId || card.applicationId === cardId
             ? { ...card, pinConfigured: true, firstTimeLogin: false }
@@ -233,8 +314,8 @@ export function ApplicationProvider({ children }) {
   )
 
   const creditScoreSummary = useMemo(
-    () => deriveCreditScoreSummary(user, applications),
-    [user, applications],
+    () => deriveCreditScoreSummary(user, applications, storedCreditScore),
+    [user, applications, storedCreditScore],
   )
 
   const applicationStats = useMemo(() => {

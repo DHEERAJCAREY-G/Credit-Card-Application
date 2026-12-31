@@ -197,7 +197,7 @@ function EligibilityReveal({ application, issuedCard = null }) {
         <p className="nv-reveal-subtitle">
           Thank you, <strong>{application.applicantName}</strong>.{' '}
           {isApproved
-            ? `Below is the credit limit recorded for application ${application.id}. In production, final approval and limits come exclusively from the Spring Boot backend.`
+            ? `Your application ${application.id} has been approved and saved to your account.`
             : application.summary}
         </p>
       </section>
@@ -390,15 +390,10 @@ function EligibilityReveal({ application, issuedCard = null }) {
         </div>
       </div>
 
-      <FormAlert tone="info" title="Backend source of truth">
-        Refreshing this page keeps application number <strong>{application.id}</strong> unchanged.
-        When the Spring Boot backend is connected, this screen reflects the live server decision directly.
-      </FormAlert>
-
       {isApproved && application.temporaryCardNumber && application.temporaryPin && (
-        <FormAlert tone="warning" title="One-time temporary credentials (dev profile)">
-          Save these one-time credentials now to complete your first-time PIN setup — they are
-          never stored or shown again on refresh.
+        <FormAlert tone="warning" title="First-Time Card Credentials — Save These Now">
+          Use this card number and temporary PIN to complete your mandatory first-time PIN setup.
+          For your security, these one-time credentials are not displayed again after leaving this page.
           <div style={{ marginTop: '0.65rem', fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>
             <div>Card number: <strong>{application.temporaryCardNumber}</strong></div>
             <div>Temporary PIN: <strong>{application.temporaryPin}</strong></div>

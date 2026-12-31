@@ -2,6 +2,7 @@ package com.bank.creditcard.dto;
 
 import com.bank.creditcard.enums.ApplicationStatus;
 import com.bank.creditcard.enums.CardType;
+import com.bank.creditcard.enums.DocumentType;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -12,6 +13,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -33,6 +35,16 @@ public class ApplicationResponseDTO {
 	private UUID customerId;
 	@Schema(example = "Demo User")
 	private String fullName;
+	private String email;
+	private String phoneNumber;
+	private LocalDate dateOfBirth;
+	private String address;
+	private String employmentType;
+	private String employerName;
+	private BigDecimal annualSalary;
+	private Integer existingCardCount;
+	private DocumentType documentType;
+	private String maskedDocumentNumber;
 	@Schema(example = "500")
 	private Integer creditScore;
 	@Schema(example = "APPROVED")

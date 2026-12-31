@@ -193,10 +193,45 @@ function buildBackendNextSteps(dto) {
   return ['Check back on this page for live backend status updates.']
 }
 
+function buildSnapshotFromDto(dto) {
+  const personalSummary = [
+    dto.fullName && { label: 'Full name', value: dto.fullName },
+    dto.dateOfBirth && { label: 'Date of birth', value: formatIndianDate(dto.dateOfBirth) },
+    dto.email && { label: 'Email address', value: dto.email },
+    dto.phoneNumber && { label: 'Mobile number', value: dto.phoneNumber },
+    dto.address && { label: 'Home address', value: dto.address },
+    dto.documentType && {
+      label: 'Identity document',
+      value: `${dto.documentType}${dto.maskedDocumentNumber ? ` · ${dto.maskedDocumentNumber}` : ''}`,
+    },
+  ].filter(Boolean)
+
+  const employmentSummary = [
+    dto.employmentType && { label: 'Employment type', value: dto.employmentType },
+    dto.employerName && { label: 'Employer / Institution', value: dto.employerName },
+  ].filter(Boolean)
+
+  const financialSummary = [
+    dto.annualSalary !== null &&
+      dto.annualSalary !== undefined && {
+        label: 'Annual income',
+        value: formatCurrency(Number(dto.annualSalary)),
+      },
+    dto.existingCardCount !== null &&
+      dto.existingCardCount !== undefined && {
+        label: 'Existing credit cards',
+        value: String(dto.existingCardCount),
+      },
+  ].filter(Boolean)
+
+  return { personalSummary, employmentSummary, financialSummary }
+}
+
 export function mapBackendApplicationResponse(dto) {
   const submittedDate = dto.createdAt ? formatIndianDate(dto.createdAt) : formatToday()
   const updatedDate = dto.updatedAt ? formatIndianDate(dto.updatedAt) : submittedDate
   const mappedStatus = mapBackendStatus(dto.status)
+  const snapshot = buildSnapshotFromDto(dto)
 
   return {
     id: dto.applicationId,
@@ -215,6 +250,9 @@ export function mapBackendApplicationResponse(dto) {
     firstTimeLogin: dto.firstTimeLogin ?? null,
     isDemoSubmission: false,
     isEstimate: false,
+    personalSummary: snapshot.personalSummary,
+    employmentSummary: snapshot.employmentSummary,
+    financialSummary: snapshot.financialSummary,
     summary: dto.message || '',
     nextSteps: buildBackendNextSteps(dto),
     timeline: buildBackendTimeline(dto, submittedDate, updatedDate),
@@ -261,6 +299,36 @@ export async function getCustomerCreditScore(customerId) {
     return response.data
   }
   return null
+}
+
+export async function getApplicationDraft() {
+  if (APP_CONFIG.useMockData) return null
+  try {
+    const response = await apiClient.get('/applications/draft')
+    return response.status === 204 ? null : response.data || null
+  } catch {
+    return null
+  }
+}
+
+export async function saveApplicationDraft(draft) {
+  if (APP_CONFIG.useMockData || !draft) return
+  try {
+    const safeDraft = { ...draft }
+    delete safeDraft.confirmed
+    await apiClient.put('/applications/draft', safeDraft)
+  } catch {
+    // Non-blocking background draft save
+  }
+}
+
+export async function clearApplicationDraft() {
+  if (APP_CONFIG.useMockData) return
+  try {
+    await apiClient.delete('/applications/draft')
+  } catch {
+    // Non-blocking draft cleanup
+  }
 }
 
 /**

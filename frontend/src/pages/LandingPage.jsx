@@ -49,7 +49,7 @@ function LandingPage() {
 
   const heroAnnotations = [
     { label: 'Card category', value: activeProduct.name },
-    { label: 'Demo limit', value: activeProduct.limitDisplay },
+    { label: 'Credit limit', value: activeProduct.limitDisplay },
     { label: 'Payments', value: 'Contactless ready' },
     { label: 'Card safety', value: 'Masked digits only' },
   ]
@@ -114,7 +114,7 @@ function LandingPage() {
                 key={activeProduct.id}
                 variant={activeProduct.accent}
                 tierLabel={activeProduct.tier}
-                holderName="DEMO CARDHOLDER"
+                holderName="CARDHOLDER"
                 lastFour={activeProduct.sampleLastFour}
                 limitLabel={activeProduct.limitDisplay}
                 network={activeProduct.network}

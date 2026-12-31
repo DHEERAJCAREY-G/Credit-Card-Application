@@ -4,6 +4,7 @@ import com.bank.creditcard.dto.request.ForgotPasswordRequest;
 import com.bank.creditcard.dto.request.RegisterRequest;
 import com.bank.creditcard.dto.request.LoginRequest;
 import com.bank.creditcard.dto.request.ResetPasswordRequest;
+import com.bank.creditcard.dto.request.UpdateProfileRequest;
 
 import com.bank.creditcard.dto.response.ForgotPasswordResponse;
 import com.bank.creditcard.dto.response.LogoutResponse;
@@ -44,6 +45,16 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 currentUserService.getCurrentUser(authentication)
+        );
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateProfile(
+            Authentication authentication,
+            @Valid @RequestBody UpdateProfileRequest request) {
+
+        return ResponseEntity.ok(
+                currentUserService.updateProfile(authentication, request)
         );
     }
 

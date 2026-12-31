@@ -4,10 +4,10 @@ import { formatIndianMonthYear } from '../utils/formatters'
 import { DEMO_CUSTOMER } from './mock/mockData'
 
 /**
- * Storage keys for non-sensitive session profile only.
+ * Storage keys for non-sensitive session profile hydration only.
  * Passwords, hashes, PINs, and auth secrets are NEVER persisted client-side.
  */
-const SESSION_KEY = 'nivora_demo_session'
+const SESSION_KEY = 'nivora_session_profile'
 
 function delay(ms = 550) {
   return new Promise((resolve) => {
@@ -24,6 +24,8 @@ export function clearStoredSession() {
   if (typeof window === 'undefined') return
   window.localStorage.removeItem(SESSION_KEY)
   window.sessionStorage.removeItem(SESSION_KEY)
+  window.localStorage.removeItem('nivora_demo_session')
+  window.sessionStorage.removeItem('nivora_demo_session')
 }
 
 function saveNonSensitiveSession(user, rememberMe = false) {
@@ -71,35 +73,32 @@ function toStableDemoUserId(email = '') {
   return `user-${slug || 'guest'}`
 }
 
-function mergeProfileMetadata(serverUser, extraFields = {}) {
-  const existing = getStoredSession()?.user
-  const isSameUser = existing?.email === serverUser.email
-  const base = isSameUser ? existing : {}
-
+function normalizeServerUser(serverUser) {
   return {
-    mobile: '',
-    houseFlatNumber: '',
-    streetArea: '',
-    city: '',
-    state: '',
-    pinCode: '',
-    country: 'India',
-    employmentStatus: '',
-    employerName: '',
-    jobTitle: '',
-    annualIncome: '',
-    memberSince: formatIndianMonthYear(),
-    ...base,
-    ...extraFields,
     id: serverUser.id,
     fullName: serverUser.fullName,
     email: serverUser.email,
+    mobile: serverUser.mobile ?? '',
+    houseFlatNumber: serverUser.houseFlatNumber ?? '',
+    streetArea: serverUser.streetArea ?? '',
+    city: serverUser.city ?? '',
+    state: serverUser.state ?? '',
+    pinCode: serverUser.pinCode ?? '',
+    country: serverUser.country ?? 'India',
+    employmentStatus: serverUser.employmentStatus ?? '',
+    employerName: serverUser.employerName ?? '',
+    jobTitle: serverUser.jobTitle ?? '',
+    annualIncome:
+      serverUser.annualIncome !== null && serverUser.annualIncome !== undefined
+        ? Number(serverUser.annualIncome)
+        : '',
+    memberSince: serverUser.memberSince || formatIndianMonthYear(),
     isDemoAccount: false,
   }
 }
 
 /**
- * Retrieves the currently authenticated customer from the Spring Boot session.
+ * Retrieves the currently authenticated customer from GET /api/auth/me.
  */
 export async function fetchCurrentUser() {
   if (APP_CONFIG.useMockData) {
@@ -109,9 +108,9 @@ export async function fetchCurrentUser() {
   try {
     const response = await apiClient.get('/auth/me')
     const existing = getStoredSession()
-    const mergedUser = mergeProfileMetadata(response.data)
-    saveNonSensitiveSession(mergedUser, existing?.rememberMe ?? false)
-    return mergedUser
+    const user = normalizeServerUser(response.data)
+    saveNonSensitiveSession(user, existing?.rememberMe ?? false)
+    return user
   } catch (error) {
     if (error?.status === 401) {
       clearStoredSession()
@@ -137,6 +136,7 @@ export async function signup({
     await apiClient.post('/auth/register', {
       fullName: fullName.trim(),
       email: normalizedEmail,
+      mobile: mobile.trim() || undefined,
       password,
       confirmPassword,
       securityAnswers: securityAnswers.map((item) => ({
@@ -152,9 +152,7 @@ export async function signup({
     await refreshCsrfToken()
 
     const meResponse = await apiClient.get('/auth/me')
-    const createdUser = mergeProfileMetadata(meResponse.data, {
-      mobile: mobile.trim(),
-    })
+    const createdUser = normalizeServerUser(meResponse.data)
     saveNonSensitiveSession(createdUser, false)
     return createdUser
   }
@@ -206,7 +204,7 @@ export async function login({
     await refreshCsrfToken()
 
     const meResponse = await apiClient.get('/auth/me')
-    const user = mergeProfileMetadata(meResponse.data)
+    const user = normalizeServerUser(meResponse.data)
     saveNonSensitiveSession(user, rememberMe)
     return user
   }
@@ -325,10 +323,35 @@ export async function resetPassword({
 }
 
 /**
- * Updates non-sensitive customer profile details locally for form pre-fill.
+ * Persists customer profile details to the database via PUT /api/auth/me.
  */
 export async function updateProfile(currentUser, updates) {
-  await delay(APP_CONFIG.useMockData ? 550 : 120)
+  if (!APP_CONFIG.useMockData) {
+    const payload = {
+      fullName: updates.fullName?.trim() || currentUser.fullName,
+      mobile: updates.mobile?.trim() || null,
+      houseFlatNumber: updates.houseFlatNumber?.trim() || null,
+      streetArea: updates.streetArea?.trim() || null,
+      city: updates.city?.trim() || null,
+      state: updates.state?.trim() || null,
+      pinCode: updates.pinCode?.trim() || null,
+      country: updates.country?.trim() || 'India',
+      employmentStatus: updates.employmentStatus || null,
+      employerName: updates.employerName?.trim() || null,
+      jobTitle: updates.jobTitle?.trim() || null,
+      annualIncome:
+        updates.annualIncome === '' || updates.annualIncome === null || updates.annualIncome === undefined
+          ? null
+          : Number(updates.annualIncome),
+    }
+    const response = await apiClient.put('/auth/me', payload)
+    const existing = getStoredSession()
+    const updatedUser = normalizeServerUser(response.data)
+    saveNonSensitiveSession(updatedUser, existing?.rememberMe ?? false)
+    return updatedUser
+  }
+
+  await delay(550)
 
   const existing = getStoredSession()
   const updatedUser = {

@@ -152,7 +152,7 @@ function ApplicationStatusPage() {
             <span className="nv-track-meta__value tabular-nums">{application.submittedAt}</span>
           </div>
           <div>
-            <span className="nv-track-meta__label">Credit Score Estimate</span>
+            <span className="nv-track-meta__label">Credit Score</span>
             <span className="nv-track-meta__value tabular-nums">
               {application.score !== null && application.score !== undefined
                 ? `${application.score} / 500`
@@ -205,16 +205,19 @@ function ApplicationStatusPage() {
                 </h2>
               </div>
               <p style={{ fontSize: '0.84rem', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                Applicants evaluated at score 50 are never automatically rejected. Upload
-                endpoints will be enabled here once the Spring Boot backend team confirms
-                the document API contract.
+                Applicants evaluated at score 50 are never automatically rejected. Keep your recent
+                salary slips, bank statements, and identity proof ready for manual verification.
               </p>
             </Card>
           )}
 
           {application.status === APPLICATION_STATUS.APPROVED && (
             <Card padding="lg">
-              <h2 className="nv-track-card-title">Ready to Activate Your Card?</h2>
+              <h2 className="nv-track-card-title">
+                {application.firstTimeLogin === false
+                  ? 'Card Activated'
+                  : 'Ready to Activate Your Card?'}
+              </h2>
               <p
                 style={{
                   fontSize: '0.84rem',
@@ -223,8 +226,9 @@ function ApplicationStatusPage() {
                   marginBottom: '1rem',
                 }}
               >
-                Review your masked card details, available credit, and complete first-time
-                PIN setup inside My Cards.
+                {application.firstTimeLogin === false
+                  ? 'Your first-time PIN setup is complete. Review your masked card details and available credit inside My Cards.'
+                  : 'Review your masked card details, available credit, and complete first-time PIN setup inside My Cards.'}
               </p>
               <Button
                 to={ROUTES.CARDS}

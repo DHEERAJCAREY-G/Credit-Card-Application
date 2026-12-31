@@ -19,6 +19,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -98,6 +99,62 @@ class CreditCardIntegrationTest {
 				.andExpect(status().isOk());
 
 		String authCsrf = fetchCsrfToken(session);
+
+		// 1d. Update profile via PUT /api/auth/me and verify persisted via GET /api/auth/me.
+		mockMvc.perform(put("/api/auth/me")
+						.session(session)
+						.header("X-CSRF-TOKEN", authCsrf)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "fullName": "Integration User Updated",
+								  "mobile": "9000000000",
+								  "houseFlatNumber": "Flat 402",
+								  "streetArea": "Indiranagar",
+								  "city": "Bengaluru",
+								  "state": "Karnataka",
+								  "pinCode": "560038",
+								  "country": "India",
+								  "employmentStatus": "salaried",
+								  "employerName": "Example Technologies",
+								  "jobTitle": "Engineer",
+								  "annualIncome": 250000
+								}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.fullName").value("Integration User Updated"))
+				.andExpect(jsonPath("$.city").value("Bengaluru"))
+				.andExpect(jsonPath("$.pinCode").value("560038"));
+
+		mockMvc.perform(get("/api/auth/me").session(session))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.fullName").value("Integration User Updated"))
+				.andExpect(jsonPath("$.employerName").value("Example Technologies"));
+
+		// 1e. Save, read, and delete application draft in DB.
+		mockMvc.perform(put("/api/applications/draft")
+						.session(session)
+						.header("X-CSRF-TOKEN", authCsrf)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "fullName": "Integration User Updated",
+								  "city": "Bengaluru"
+								}
+								"""))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/applications/draft").session(session))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.city").value("Bengaluru"));
+
+		mockMvc.perform(delete("/api/applications/draft")
+						.session(session)
+						.header("X-CSRF-TOKEN", authCsrf))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/applications/draft").session(session))
+				.andExpect(status().isNoContent());
 
 		// 2. Submit Platinum application (salary 250000, cards 1 -> score 500 -> APPROVED PLATINUM 40000).
 		String platinumRequest = """

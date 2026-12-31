@@ -36,7 +36,7 @@ function CreditScoreGauge({ value, max = 500, category = 'Not Evaluated Yet' }) 
         role="img"
         aria-label={
           hasScore
-            ? `Demo credit score ${value} out of ${max}, category ${category}`
+            ? `Credit score ${value} out of ${max}, category ${category}`
             : 'Credit score not evaluated yet'
         }
       >

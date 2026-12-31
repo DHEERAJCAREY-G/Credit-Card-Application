@@ -113,7 +113,7 @@ function DashboardPage() {
     {
       label: 'Approved',
       value: applicationStats.approved,
-      hint: 'Demo estimate or issued',
+      hint: 'Issued & active',
       icon: CheckCircle2,
       tone: 'success',
     },
@@ -147,7 +147,7 @@ function DashboardPage() {
           <p className="nv-dash-welcome__subtitle">
             {applications.length > 0
               ? `You currently have ${applications.length} application${applications.length > 1 ? 's' : ''} and ${cards.length} active card${cards.length === 1 ? '' : 's'} linked to your profile.`
-              : 'Your NIVORA workspace is ready. Submit your first dynamic credit card application to receive a personalized demo eligibility estimate.'}
+              : 'Your NIVORA workspace is ready. Submit your first credit card application to check your credit score and matched card tier.'}
           </p>
         </div>
 
@@ -192,7 +192,7 @@ function DashboardPage() {
               <h2 className="nv-panel-title">Credit Score Overview</h2>
               <p className="nv-panel-subtitle">{creditScoreSummary.lastUpdated}</p>
             </div>
-            <Badge tone="neutral">Demo Scale 0–500</Badge>
+            <Badge tone="neutral">Scale 0–500</Badge>
           </div>
 
           <CreditScoreGauge
@@ -277,7 +277,7 @@ function DashboardPage() {
             <EmptyState
               icon={<CreditCard size={24} />}
               title="No approved cards yet"
-              description="Submit an application to receive a demo card estimate or view backend-approved cards once connected."
+              description="Submit an application to check your eligibility and receive your approved card."
               action={
                 <Button to={ROUTES.APPLY} variant="primary" size="sm">
                   Start application

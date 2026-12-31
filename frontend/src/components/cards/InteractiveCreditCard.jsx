@@ -157,7 +157,7 @@ function InteractiveCreditCard({
               <div className="nv-card3d__footer">
                 <div>
                   <span className="nv-card3d__meta-label">
-                    {limitLabel ? 'Demo Limit' : 'Cardholder'}
+                    {limitLabel ? 'Credit Limit' : 'Cardholder'}
                   </span>
                   <span className="nv-card3d__meta-value">
                     {limitLabel || holderName.toUpperCase()}
@@ -197,8 +197,8 @@ function InteractiveCreditCard({
                 </div>
 
                 <p className="nv-card3d__back-note">
-                  Demo visual only. Never share your card number, CVV, OTP, or PIN with anyone.
-                  Official support details will appear here once configured.
+                  Never share your card number, CVV, OTP, or PIN with anyone.
+                  NIVORA representatives will never ask for your credentials.
                 </p>
               </div>
             </div>

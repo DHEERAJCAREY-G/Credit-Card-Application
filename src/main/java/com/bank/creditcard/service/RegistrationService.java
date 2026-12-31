@@ -68,20 +68,21 @@ public class RegistrationService {
             );
         }
 
+        String mobile = request.mobile() != null && !request.mobile().isBlank()
+                ? request.mobile().strip()
+                : null;
+
         User user = new User(
                 request.fullName().strip(),
                 email,
                 passwordEncoder.encode(request.password()),
+                mobile,
                 encodedAnswers
         );
 
         User savedUser = userRepository.saveAndFlush(user);
 
-        return new UserResponse(
-                savedUser.getId(),
-                savedUser.getFullName(),
-                savedUser.getEmail()
-        );
+        return UserResponse.from(savedUser);
     }
 
     private void validateBcryptLength(String value) {

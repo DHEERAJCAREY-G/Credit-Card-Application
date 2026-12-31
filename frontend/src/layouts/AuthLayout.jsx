@@ -63,7 +63,7 @@ function AuthLayout() {
         </div>
 
         <p className="nv-auth-brand__footer">
-          © {year} {BRAND.name}. Synthetic demo environment until backend APIs connect.
+          © {year} {BRAND.name}. Secure digital credit card banking.
         </p>
       </aside>
 

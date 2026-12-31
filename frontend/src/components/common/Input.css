@@ -86,10 +86,18 @@
   padding-right: 2.85rem;
 }
 
-.nv-field__select {
+select.nv-field__select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
-  padding-right: 2.5rem;
+  background-image: none;
+  padding: 0 2.5rem 0 0.95rem;
+  line-height: 44px;
   cursor: pointer;
+}
+
+select.nv-field__select::-ms-expand {
+  display: none;
 }
 
 .nv-field__select option {

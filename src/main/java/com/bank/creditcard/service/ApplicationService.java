@@ -141,13 +141,24 @@ public class ApplicationService {
 	}
 
 	private ApplicationResponseDTO toSummaryResponse(CreditCardApplication application) {
+		Customer customer = application.getCustomer();
 		Optional<CreditCard> issuedCardOpt =
 				creditCardRepository.findByApplicationApplicationId(application.getApplicationId());
 
 		ApplicationResponseDTO.ApplicationResponseDTOBuilder builder = ApplicationResponseDTO.builder()
 				.applicationId(application.getApplicationId())
-				.customerId(application.getCustomer().getCustomerId())
-				.fullName(application.getCustomer().getFullName())
+				.customerId(customer.getCustomerId())
+				.fullName(customer.getFullName())
+				.email(customer.getEmail())
+				.phoneNumber(customer.getPhoneNumber())
+				.dateOfBirth(customer.getDateOfBirth())
+				.address(customer.getAddress())
+				.employmentType(customer.getEmploymentType())
+				.employerName(customer.getEmployerName())
+				.annualSalary(customer.getAnnualSalary())
+				.existingCardCount(customer.getExistingCardCount())
+				.documentType(customer.getDocumentType())
+				.maskedDocumentNumber(maskDocumentNumber(customer.getDocumentNumber()))
 				.creditScore(application.getCreditScore())
 				.status(application.getStatus())
 				.cardType(application.getApprovedCardType())
@@ -231,6 +242,16 @@ public class ApplicationService {
 				.applicationId(application.getApplicationId())
 				.customerId(customer.getCustomerId())
 				.fullName(customer.getFullName())
+				.email(customer.getEmail())
+				.phoneNumber(customer.getPhoneNumber())
+				.dateOfBirth(customer.getDateOfBirth())
+				.address(customer.getAddress())
+				.employmentType(customer.getEmploymentType())
+				.employerName(customer.getEmployerName())
+				.annualSalary(customer.getAnnualSalary())
+				.existingCardCount(customer.getExistingCardCount())
+				.documentType(customer.getDocumentType())
+				.maskedDocumentNumber(maskDocumentNumber(customer.getDocumentNumber()))
 				.creditScore(application.getCreditScore())
 				.status(application.getStatus())
 				.cardType(application.getApprovedCardType())
@@ -255,6 +276,16 @@ public class ApplicationService {
 
 	private String normalizeDocumentNumber(String documentNumber) {
 		return documentNumber.trim().toUpperCase(Locale.ROOT);
+	}
+
+	private String maskDocumentNumber(String documentNumber) {
+		if (documentNumber == null || documentNumber.isBlank()) {
+			return null;
+		}
+		if (documentNumber.length() <= 4) {
+			return "****";
+		}
+		return "*".repeat(documentNumber.length() - 4) + documentNumber.substring(documentNumber.length() - 4);
 	}
 
 	private String trimToNull(String value) {

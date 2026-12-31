@@ -16,6 +16,9 @@ public record RegisterRequest(
     @Size(max = 254)
     String email,
 
+    @Size(max = 20)
+    String mobile,
+
     @NotBlank
     @Size(min = 12, max = 72)
     String password,
