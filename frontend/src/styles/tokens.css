@@ -1,0 +1,121 @@
+/* ==========================================================================
+   NIVORA Design System Tokens
+   Deep navy fintech canvas with precision electric-blue & indigo accents.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Brand & Accent Palette */
+  --color-navy-950: #040812;
+  --color-navy-900: #060b18;
+  --color-navy-850: #091022;
+  --color-navy-800: #0d162d;
+  --color-navy-750: #111d38;
+  --color-navy-700: #162445;
+
+  --color-accent-primary: #3b82f6;
+  --color-accent-primary-hover: #2563eb;
+  --color-accent-bright: #60a5fa;
+  --color-accent-indigo: #6366f1;
+  --color-accent-soft: rgba(59, 130, 246, 0.12);
+  --color-accent-border: rgba(96, 165, 250, 0.32);
+
+  /* Neutral Text */
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-tertiary: #64748b;
+  --color-text-inverse: #060b18;
+
+  /* Borders & Surfaces */
+  --color-surface-card: rgba(13, 22, 45, 0.72);
+  --color-surface-card-solid: #0d162d;
+  --color-surface-elevated: #121e3a;
+  --color-surface-glass: rgba(9, 16, 34, 0.78);
+  --color-border-subtle: rgba(148, 163, 184, 0.12);
+  --color-border-default: rgba(148, 163, 184, 0.18);
+  --color-border-strong: rgba(148, 163, 184, 0.3);
+
+  /* Semantic Status */
+  --color-success: #10b981;
+  --color-success-soft: rgba(16, 185, 129, 0.12);
+  --color-success-border: rgba(16, 185, 129, 0.3);
+
+  --color-warning: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.12);
+  --color-warning-border: rgba(245, 158, 11, 0.3);
+
+  --color-danger: #f43f5e;
+  --color-danger-soft: rgba(244, 63, 94, 0.12);
+  --color-danger-border: rgba(244, 63, 94, 0.3);
+
+  --color-info: #38bdf8;
+  --color-info-soft: rgba(56, 189, 248, 0.12);
+  --color-info-border: rgba(56, 189, 248, 0.3);
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.75rem, 3vw, 2.25rem);
+  --text-4xl: clamp(2.15rem, 3.8vw, 3rem);
+  --text-5xl: clamp(2.5rem, 5vw, 4rem);
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.28;
+  --leading-normal: 1.6;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-28: 7rem;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --shadow-md: 0 10px 30px -10px rgba(2, 6, 23, 0.55);
+  --shadow-lg: 0 24px 60px -18px rgba(2, 6, 23, 0.72);
+  --shadow-glow: 0 0 0 1px rgba(96, 165, 250, 0.22), 0 16px 40px -12px rgba(37, 99, 235, 0.35);
+  --shadow-card: 0 22px 50px -15px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* Layout */
+  --container-max: 1200px;
+  --navbar-height: 74px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 40;
+  --z-header: 60;
+  --z-overlay: 80;
+  --z-modal: 100;
+}

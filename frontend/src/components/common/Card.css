@@ -1,0 +1,41 @@
+.nv-card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.nv-card--padding-none {
+  padding: 0;
+}
+
+.nv-card--padding-sm {
+  padding: var(--space-5);
+}
+
+.nv-card--padding-md {
+  padding: var(--space-6);
+}
+
+.nv-card--padding-lg {
+  padding: var(--space-8);
+}
+
+.nv-card--interactive:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.nv-card--highlighted {
+  border-color: var(--color-accent-border);
+  background:
+    linear-gradient(180deg, rgba(59, 130, 246, 0.08) 0%, rgba(13, 22, 45, 0.88) 45%);
+  box-shadow: var(--shadow-glow);
+}
