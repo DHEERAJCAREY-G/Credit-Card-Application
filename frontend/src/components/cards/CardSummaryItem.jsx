@@ -42,7 +42,7 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
               {card.status}
             </Badge>
             <Badge tone={card.pinConfigured ? 'accent' : 'warning'}>
-              {card.pinConfigured ? 'PIN Configured (Demo)' : 'PIN Setup Required'}
+              {card.pinConfigured ? 'PIN Configured' : 'PIN Setup Required'}
             </Badge>
           </div>
         </div>
@@ -126,7 +126,7 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
             size="sm"
             leftIcon={<KeyRound size={15} aria-hidden="true" />}
           >
-            {card.pinConfigured ? 'Reset demo PIN' : 'Set up PIN'}
+            {card.pinConfigured ? 'PIN setup complete' : 'Set up PIN'}
           </Button>
           <Button
             type="button"

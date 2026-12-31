@@ -58,6 +58,7 @@ function LoginPage() {
     try {
       const signedInUser = await login({
         email: values.email,
+        password: values.password,
         rememberMe: values.rememberMe,
       })
       setStatusMessage({

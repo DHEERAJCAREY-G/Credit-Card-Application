@@ -75,11 +75,11 @@ describe('Indian contact, address, and auth validation', () => {
   it('validates email, password strength, and confirmation', () => {
     assert.equal(validateEmail('aarav.sharma@example.in'), '')
     assert.notEqual(validateEmail('bad-email'), '')
-    assert.equal(getPasswordStrength('Abcd123!').label, 'Strong')
-    assert.equal(validateStrongPassword('Abcd123!'), '')
+    assert.equal(getPasswordStrength('Abcd1234567!').label, 'Strong')
+    assert.equal(validateStrongPassword('Abcd1234567!'), '')
     assert.notEqual(validateStrongPassword('weak'), '')
-    assert.equal(validateConfirmPassword('Abcd123!', 'Abcd123!'), '')
-    assert.notEqual(validateConfirmPassword('Abcd123!', 'Other123!'), '')
+    assert.equal(validateConfirmPassword('Abcd1234567!', 'Abcd1234567!'), '')
+    assert.notEqual(validateConfirmPassword('Abcd1234567!', 'Other123456!'), '')
   })
 
   it('validates complete Indian profile form', () => {

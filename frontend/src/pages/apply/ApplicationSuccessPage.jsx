@@ -56,9 +56,12 @@ function ApplicationSuccessPage() {
     )
   }
 
-  const issuedCard = application.cardId
-    ? cards.find((card) => card.id === application.cardId) || null
-    : cards.find((card) => card.applicationId === application.id) || null
+  const issuedCard =
+    cards.find(
+      (card) =>
+        (application.cardId && card.id === application.cardId) ||
+        card.applicationId === application.id,
+    ) || null
 
   return <EligibilityReveal application={application} issuedCard={issuedCard} />
 }

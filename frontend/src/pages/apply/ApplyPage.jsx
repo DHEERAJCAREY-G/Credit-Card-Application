@@ -24,7 +24,7 @@ import {
   getEmploymentSummaryRows,
   getFinancialSummaryRows,
 } from '../../utils/applicationSchema'
-import { ROUTES } from '../../utils/constants'
+import { DOCUMENT_TYPE_OPTIONS, ROUTES } from '../../utils/constants'
 import { evaluateDemoEligibility } from '../../utils/eligibility'
 import { formatCurrency, formatIndianDate } from '../../utils/formatters'
 import { INDIAN_STATES_AND_UTS } from '../../utils/indianLocations'
@@ -141,8 +141,8 @@ function ApplyPage() {
       const { application } = await submitApplication(values)
       showToast({
         tone: application.score === 50 ? 'info' : 'success',
-        title: 'Application saved (demo)',
-        message: `Application number ${application.id} is ready to track.`,
+        title: 'Application submitted',
+        message: `Application reference ${application.id} has been processed.`,
       })
       navigate(`/apply/success/${application.id}`, { replace: true })
     } catch (error) {
@@ -323,6 +323,25 @@ function ApplyPage() {
                   name="country"
                   value={values.country}
                   onChange={handleChange}
+                />
+                <Select
+                  label="Identity document type"
+                  name="documentType"
+                  options={DOCUMENT_TYPE_OPTIONS}
+                  value={values.documentType}
+                  onChange={handleChange}
+                  error={errors.documentType}
+                  required
+                />
+                <Input
+                  label="Document number"
+                  name="documentNumber"
+                  value={values.documentNumber}
+                  onChange={handleChange}
+                  error={errors.documentNumber}
+                  placeholder="ABCDE1234F"
+                  hint="4–50 letters, digits, or hyphens. Needed again for first-time PIN setup."
+                  required
                 />
               </div>
             </>
@@ -872,6 +891,15 @@ function ApplyPage() {
                     <dt>Your home address</dt>
                     <dd>{formatFullIndianAddress(values)}</dd>
                   </div>
+                  {values.documentType && (
+                    <div className="nv-review-item">
+                      <dt>Identity document</dt>
+                      <dd>
+                        {values.documentType}
+                        {values.documentNumber ? ` · ${values.documentNumber.trim().toUpperCase()}` : ''}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
               </div>
 

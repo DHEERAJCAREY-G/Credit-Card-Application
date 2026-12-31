@@ -1,5 +1,6 @@
 import apiClient from './apiClient'
 import { APP_CONFIG } from './config'
+import { formatIndianDate } from '../utils/formatters'
 import { getUserCards, saveUserCards } from './demoRepository'
 import { DEMO_CREDIT_CARDS } from './mock/mockApplicationData'
 
@@ -30,13 +31,73 @@ function getExpiryFiveYearsOut() {
   return `${month}/${year}`
 }
 
+function mapCardTierMeta(cardType = '') {
+  switch (String(cardType).toUpperCase()) {
+    case 'PLATINUM':
+      return {
+        name: 'NIVORA Platinum',
+        tier: 'Platinum',
+        variant: 'platinum',
+        network: 'VISA SIGNATURE',
+        rewardTier: '5x Global Travel & Dining',
+      }
+    case 'GOLD':
+      return {
+        name: 'NIVORA Gold',
+        tier: 'Gold',
+        variant: 'gold',
+        network: 'MASTERCARD WORLD',
+        rewardTier: '3x Dining & Travel',
+      }
+    case 'VISA':
+    default:
+      return {
+        name: 'NIVORA Visa',
+        tier: 'Visa',
+        variant: 'visa',
+        network: 'VISA',
+        rewardTier: '2x Everyday Purchases',
+      }
+  }
+}
+
+export function mapBackendCardSummary(dto) {
+  const meta = mapCardTierMeta(dto.cardType)
+  const creditLimit = dto.creditLimit !== null && dto.creditLimit !== undefined ? Number(dto.creditLimit) : 0
+  const lastFour = dto.maskedCardNumber ? dto.maskedCardNumber.slice(-4) : '0000'
+
+  return {
+    id: dto.cardId,
+    applicationId: dto.applicationId,
+    customerId: dto.customerId,
+    cardholderName: dto.cardholderName || 'CARDHOLDER',
+    name: meta.name,
+    category: meta.tier,
+    tier: meta.tier,
+    variant: meta.variant,
+    network: meta.network,
+    lastFour,
+    maskedCardNumber: dto.maskedCardNumber,
+    expiry: getExpiryFiveYearsOut(),
+    creditLimit,
+    availableCredit: creditLimit,
+    status: 'Active',
+    pinConfigured: !dto.firstTimeLogin,
+    firstTimeLogin: Boolean(dto.firstTimeLogin),
+    issuedDate: dto.createdAt ? formatIndianDate(dto.createdAt) : formatIndianDate(new Date()),
+    billingCycle: '15th of every month',
+    rewardTier: meta.rewardTier,
+  }
+}
+
 /**
  * Retrieves masked credit card summaries strictly belonging to the signed-in user.
  */
 export async function getCreditCards(user) {
   if (!APP_CONFIG.useMockData) {
-    void apiClient
-    throw new Error('Backend credit cards endpoint contract is not configured yet.')
+    const response = await apiClient.get('/cards')
+    const list = Array.isArray(response.data) ? response.data : []
+    return list.map(mapBackendCardSummary)
   }
 
   await delay(160)
@@ -48,12 +109,11 @@ export async function getCreditCards(user) {
  */
 export async function getCreditCardById(cardId, user) {
   const cards = await getCreditCards(user)
-  return cards.find((card) => card.id === cardId) || null
+  return cards.find((card) => card.id === cardId || card.applicationId === cardId) || null
 }
 
 /**
  * Creates a unique masked demo card tied to the customer's submitted application.
- * Never creates or stores real PANs, CVVs, or PIN values.
  */
 export async function issueDemoCardForApplication(
   user,
@@ -95,16 +155,19 @@ export async function issueDemoCardForApplication(
 }
 
 /**
- * Simulates first-time PIN setup in demo mode.
- *
- * SECURITY GUARANTEE:
- * - Never accepts or persists the PIN value in storage, state, or logs.
- * - Actual PIN hashing and activation MUST be handled securely by the backend.
+ * Performs first-time PIN setup via PUT /api/cards/change-pin.
+ * Never persists PINs in localStorage, sessionStorage, or logs.
  */
-export async function setupCardPin(cardId, user) {
+export async function setupCardPin(cardId, user, pinPayload = null) {
   if (!APP_CONFIG.useMockData) {
-    void apiClient
-    throw new Error('Backend PIN setup endpoint contract is not configured yet.')
+    const response = await apiClient.put('/cards/change-pin', {
+      cardNumber: String(pinPayload?.cardNumber || '').replace(/\s+/g, ''),
+      temporaryPin: pinPayload?.temporaryPin || '',
+      documentNumber: String(pinPayload?.documentNumber || '').trim().toUpperCase(),
+      newPin: pinPayload?.newPin || '',
+      confirmPin: pinPayload?.confirmPin || '',
+    })
+    return response.data
   }
 
   await delay(450)

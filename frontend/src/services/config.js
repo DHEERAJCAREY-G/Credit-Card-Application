@@ -1,10 +1,10 @@
 /**
  * Environment configuration for the NIVORA frontend.
- * Backend base URL is driven by Vite environment variables so it can switch
- * cleanly between local Spring Boot, staging, and production environments.
+ * Defaults to live Spring Boot backend via '/api' (proxied in Vite dev or same-origin).
+ * Set VITE_USE_MOCK_DATA=true only if running offline synthetic demo mode.
  */
 export const APP_CONFIG = {
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
-  useMockData: import.meta.env.VITE_USE_MOCK_DATA !== 'false',
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
+  useMockData: import.meta.env.VITE_USE_MOCK_DATA === 'true',
   requestTimeoutMs: 15000,
 }

@@ -10,7 +10,7 @@ function PasswordStrength({ password = '' }) {
 
   const { score, label, tone, checks } = getPasswordStrength(password)
   const rules = [
-    { key: 'length', label: '8+ characters', met: checks.length },
+    { key: 'length', label: '12+ characters', met: checks.length },
     { key: 'uppercase', label: 'Uppercase letter', met: checks.uppercase },
     { key: 'number', label: 'At least one number', met: checks.number },
     { key: 'special', label: 'Special character', met: checks.special },

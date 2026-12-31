@@ -1,15 +1,38 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as authService from '../services/authService'
+import { APP_CONFIG } from '../services/config'
 import { AuthContext } from './authContextObject'
 
 /**
  * Shared authentication state provider.
- * Hydrates synchronously from non-sensitive session storage so protected routes
- * avoid flicker and avoid calling setState inside useEffect.
+ * Hydrates synchronously from non-sensitive storage and verifies the Spring Boot
+ * session via GET /api/auth/me when connected to the live backend.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getStoredSession()?.user ?? null)
   const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    if (APP_CONFIG.useMockData) return undefined
+
+    let active = true
+    authService
+      .fetchCurrentUser()
+      .then((currentUser) => {
+        if (active) {
+          setUser(currentUser)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const login = useCallback(async (credentials) => {
     setIsLoading(true)

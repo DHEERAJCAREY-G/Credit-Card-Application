@@ -256,6 +256,8 @@ export function createEmptyApplicationDraft(user) {
     state: user?.state ?? '',
     pinCode: user?.pinCode ?? '',
     country: user?.country ?? 'India',
+    documentType: 'PAN',
+    documentNumber: '',
 
     // Step 2: Dynamic Employment (all fields kept when switching types)
     employmentType: mappedEmployment,

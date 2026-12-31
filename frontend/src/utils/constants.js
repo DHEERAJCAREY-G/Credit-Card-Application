@@ -20,6 +20,25 @@ export const ROUTES = {
   PROFILE: '/profile',
 }
 
+export const SECURITY_QUESTION_OPTIONS = [
+  { value: 'FIRST_PET', label: 'What was the name of your first pet?' },
+  { value: 'FAVORITE_BOOK', label: 'What is your favorite book?' },
+  { value: 'CHILDHOOD_NICKNAME', label: 'What was your childhood nickname?' },
+  { value: 'FAVORITE_TEACHER', label: 'Who was your favorite teacher?' },
+]
+
+export const SECURITY_QUESTION_LABELS = Object.fromEntries(
+  SECURITY_QUESTION_OPTIONS.map((item) => [item.value, item.label]),
+)
+
+export const DOCUMENT_TYPE_OPTIONS = [
+  { value: 'PAN', label: 'PAN Card' },
+  { value: 'AADHAAR', label: 'Aadhaar Card' },
+  { value: 'PASSPORT', label: 'Passport' },
+  { value: 'DRIVING_LICENSE', label: 'Driving License' },
+  { value: 'NATIONAL_ID', label: 'National ID' },
+]
+
 /**
  * Card product catalog aligned strictly with existing project numeric rules.
  * Currency symbol localized to ₹ (INR); final thresholds and limits must be

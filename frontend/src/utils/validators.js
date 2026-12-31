@@ -51,7 +51,7 @@ export function validateIndianPinCode(pinCode = '') {
 
 export function getPasswordStrength(password = '') {
   const checks = {
-    length: password.length >= 8,
+    length: password.length >= 12 && password.length <= 72,
     uppercase: /[A-Z]/.test(password),
     number: /\d/.test(password),
     special: /[^A-Za-z0-9]/.test(password),
@@ -67,8 +67,9 @@ export function getPasswordStrength(password = '') {
 
 export function validateStrongPassword(password = '') {
   if (!password) return 'Please create a password.'
+  if (password.length < 12) return 'Use at least 12 characters for your password.'
+  if (password.length > 72) return 'Password must not exceed 72 characters.'
   const { checks } = getPasswordStrength(password)
-  if (!checks.length) return 'Use at least 8 characters for your password.'
   if (!checks.uppercase || !checks.number || !checks.special) {
     return 'Include an uppercase letter, a number, and a symbol (like @ or #).'
   }
@@ -77,7 +78,7 @@ export function validateStrongPassword(password = '') {
 
 export function validateLoginPassword(password = '') {
   if (!password) return 'Please enter your password.'
-  if (password.length < 8) return 'Password must be at least 8 characters.'
+  if (password.length > 72) return 'Password must not exceed 72 characters.'
   return ''
 }
 
@@ -184,6 +185,12 @@ export function validateApplicationStep(step, values) {
 
     const pinErr = validateIndianPinCode(values.pinCode)
     if (pinErr) errors.pinCode = pinErr
+
+    if (!values.documentType) {
+      errors.documentType = 'Please select an identity document type.'
+    }
+    const docNumErr = validateDocumentNumber(values.documentNumber)
+    if (docNumErr) errors.documentNumber = docNumErr
   }
 
   if (step === 2) {
@@ -312,6 +319,31 @@ export function validateCompleteApplication(values) {
     ...validateApplicationStep(3, values),
     ...validateApplicationStep(4, values),
   }
+}
+
+export function validateDocumentNumber(documentNumber = '') {
+  const trimmed = String(documentNumber).trim()
+  if (!trimmed) return 'Please enter your identity document number.'
+  if (trimmed.length < 4 || trimmed.length > 50) {
+    return 'Document number must be between 4 and 50 characters.'
+  }
+  if (!/^[A-Za-z0-9-]+$/.test(trimmed)) {
+    return 'Document number may contain only letters, digits, and hyphens.'
+  }
+  return ''
+}
+
+export function validateCardNumber(cardNumber = '') {
+  const digits = String(cardNumber).replace(/\s+/g, '')
+  if (!digits) return 'Please enter your 16-digit card number.'
+  if (!/^\d{16}$/.test(digits)) return 'Card number must be exactly 16 digits.'
+  return ''
+}
+
+export function validateTemporaryPin(pin = '') {
+  if (!pin) return 'Please enter your 4-digit temporary PIN.'
+  if (!/^\d{4}$/.test(pin)) return 'Temporary PIN must be exactly 4 digits.'
+  return ''
 }
 
 /**

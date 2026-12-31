@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Lock, Mail, Phone, User } from 'lucide-react'
+import { ArrowRight, Lock, Mail, Phone, ShieldQuestion, User } from 'lucide-react'
 import {
   Button,
   Card,
   FormAlert,
   Input,
   PasswordStrength,
+  Select,
 } from '../../components/common'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../hooks/useToast'
-import { ROUTES } from '../../utils/constants'
+import { ROUTES, SECURITY_QUESTION_OPTIONS } from '../../utils/constants'
 import {
   validateConfirmPassword,
   validateEmail,
@@ -34,6 +35,10 @@ function SignupPage() {
     mobile: '',
     password: '',
     confirmPassword: '',
+    question1: 'FIRST_PET',
+    answer1: '',
+    question2: 'FAVORITE_BOOK',
+    answer2: '',
   })
   const [errors, setErrors] = useState({})
   const [statusMessage, setStatusMessage] = useState(null)
@@ -63,6 +68,14 @@ function SignupPage() {
     if (passwordErr) nextErrors.password = passwordErr
     if (confirmErr) nextErrors.confirmPassword = confirmErr
 
+    if (!values.question1) nextErrors.question1 = 'Please select your first security question.'
+    if (!values.question2) nextErrors.question2 = 'Please select your second security question.'
+    if (values.question1 && values.question2 && values.question1 === values.question2) {
+      nextErrors.question2 = 'Please choose two different security questions.'
+    }
+    if (!values.answer1.trim()) nextErrors.answer1 = 'Please enter an answer for question 1.'
+    if (!values.answer2.trim()) nextErrors.answer2 = 'Please enter an answer for question 2.'
+
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       return
@@ -73,6 +86,12 @@ function SignupPage() {
         fullName: values.fullName,
         email: values.email,
         mobile: values.mobile,
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+        securityAnswers: [
+          { question: values.question1, answer: values.answer1 },
+          { question: values.question2, answer: values.answer2 },
+        ],
       })
       setStatusMessage({
         tone: 'success',
@@ -151,7 +170,7 @@ function SignupPage() {
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="Create a strong password"
+          placeholder="Create a strong password (12+ chars)"
           value={values.password}
           onChange={handleChange}
           error={errors.password}
@@ -173,6 +192,51 @@ function SignupPage() {
           error={errors.confirmPassword}
           leftIcon={<Lock size={16} />}
           showPasswordToggle
+          required
+        />
+
+        <Select
+          label="Security question 1"
+          name="question1"
+          options={SECURITY_QUESTION_OPTIONS}
+          value={values.question1}
+          onChange={handleChange}
+          error={errors.question1}
+          required
+        />
+
+        <Input
+          label="Answer 1"
+          name="answer1"
+          type="text"
+          placeholder="Your answer"
+          value={values.answer1}
+          onChange={handleChange}
+          error={errors.answer1}
+          leftIcon={<ShieldQuestion size={16} />}
+          required
+        />
+
+        <Select
+          label="Security question 2"
+          name="question2"
+          options={SECURITY_QUESTION_OPTIONS}
+          value={values.question2}
+          onChange={handleChange}
+          error={errors.question2}
+          required
+        />
+
+        <Input
+          label="Answer 2"
+          name="answer2"
+          type="text"
+          placeholder="Your answer"
+          value={values.answer2}
+          onChange={handleChange}
+          error={errors.answer2}
+          leftIcon={<ShieldQuestion size={16} />}
+          hint="Used if you ever need to recover your password."
           required
         />
 

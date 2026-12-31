@@ -392,14 +392,46 @@ function EligibilityReveal({ application, issuedCard = null }) {
 
       <FormAlert tone="info" title="Backend source of truth">
         Refreshing this page keeps application number <strong>{application.id}</strong> unchanged.
-        When the Spring Boot backend is connected, this screen will reflect the live server
-        response directly without calculating limits on the frontend.
+        When the Spring Boot backend is connected, this screen reflects the live server decision directly.
       </FormAlert>
 
+      {isApproved && application.temporaryCardNumber && application.temporaryPin && (
+        <FormAlert tone="warning" title="One-time temporary credentials (dev profile)">
+          Save these one-time credentials now to complete your first-time PIN setup — they are
+          never stored or shown again on refresh.
+          <div style={{ marginTop: '0.65rem', fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>
+            <div>Card number: <strong>{application.temporaryCardNumber}</strong></div>
+            <div>Temporary PIN: <strong>{application.temporaryPin}</strong></div>
+          </div>
+        </FormAlert>
+      )}
+
       <div className="nv-reveal-actions">
+        {isApproved && (
+          <Button
+            to={
+              issuedCard?.id
+                ? `/cards/${issuedCard.id}/setup-pin`
+                : ROUTES.CARDS
+            }
+            state={
+              application.temporaryCardNumber && application.temporaryPin
+                ? {
+                    temporaryCardNumber: application.temporaryCardNumber,
+                    temporaryPin: application.temporaryPin,
+                  }
+                : undefined
+            }
+            variant="primary"
+            size="lg"
+            rightIcon={<ArrowRight size={17} aria-hidden="true" />}
+          >
+            Set up card PIN
+          </Button>
+        )}
         <Button
           to={`/applications/${application.id}`}
-          variant="primary"
+          variant={isApproved ? 'secondary' : 'primary'}
           size="lg"
           rightIcon={<ArrowRight size={17} aria-hidden="true" />}
         >
@@ -408,7 +440,7 @@ function EligibilityReveal({ application, issuedCard = null }) {
         {isApproved && (
           <Button
             to={ROUTES.CARDS}
-            variant="secondary"
+            variant="outline"
             size="lg"
             leftIcon={<CreditCard size={17} aria-hidden="true" />}
           >

@@ -4,7 +4,9 @@ import com.bank.creditcard.dto.PinChangeRequestDTO;
 import com.bank.creditcard.dto.PinChangeResponseDTO;
 import com.bank.creditcard.exception.InvalidPinException;
 import com.bank.creditcard.exception.TooManyPinAttemptsException;
+import com.bank.creditcard.repository.CreditCardRepository;
 import com.bank.creditcard.service.PinService;
+import com.bank.creditcard.util.CardNumberGenerator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -38,6 +40,12 @@ class CardControllerTest {
 
 	@MockitoBean
 	private PinService pinService;
+
+	@MockitoBean
+	private CreditCardRepository creditCardRepository;
+
+	@MockitoBean
+	private CardNumberGenerator cardNumberGenerator;
 
 	@Test
 	void changePin_shouldReturnOkOnSuccess() throws Exception {

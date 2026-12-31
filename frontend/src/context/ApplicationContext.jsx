@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import * as applicationService from '../services/applicationService'
 import * as cardService from '../services/cardService'
+import { APP_CONFIG } from '../services/config'
 import {
   clearUserDraft,
   getUserDraft,
@@ -185,10 +186,23 @@ export function ApplicationProvider({ children }) {
         )
         clearUserDraft(user.id)
 
+        let nextCards = issuedCard ? [issuedCard] : null
+        if (!APP_CONFIG.useMockData) {
+          try {
+            nextCards = await cardService.getCreditCards(user)
+          } catch {
+            // Fall back to issuedCard if card listing refresh fails
+          }
+        }
+
         setStoreState((prev) => ({
           ...prev,
           applications: [application, ...prev.applications],
-          cards: issuedCard ? [issuedCard, ...prev.cards] : prev.cards,
+          cards: nextCards
+            ? nextCards
+            : issuedCard
+              ? [issuedCard, ...prev.cards]
+              : prev.cards,
           draft: createEmptyApplicationDraft(user),
         }))
 
@@ -202,13 +216,15 @@ export function ApplicationProvider({ children }) {
   )
 
   const setupCardPin = useCallback(
-    async (cardId) => {
+    async (cardId, pinPayload) => {
       if (!user) throw new Error('You must be signed in to configure a card PIN.')
-      const result = await cardService.setupCardPin(cardId, user)
+      const result = await cardService.setupCardPin(cardId, user, pinPayload)
       setStoreState((prev) => ({
         ...prev,
         cards: prev.cards.map((card) =>
-          card.id === cardId ? { ...card, pinConfigured: true } : card,
+          card.id === cardId || card.applicationId === cardId
+            ? { ...card, pinConfigured: true, firstTimeLogin: false }
+            : card,
         ),
       }))
       return result

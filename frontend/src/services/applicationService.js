@@ -1,6 +1,7 @@
 import apiClient from './apiClient'
 import { APP_CONFIG } from './config'
 import {
+  computeEffectiveAnnualIncome,
   formatFullIndianAddress,
   getEmploymentSummaryRows,
   getFinancialSummaryRows,
@@ -15,7 +16,7 @@ import {
   getUserApplications,
   saveUserApplications,
 } from './demoRepository'
-import { issueDemoCardForApplication } from './cardService'
+import { issueDemoCardForApplication, mapBackendCardSummary } from './cardService'
 import {
   APPLICATION_STATUS,
   DEMO_APPLICATIONS,
@@ -46,13 +47,188 @@ function getSeedForUser(user) {
   return user?.isDemoAccount ? DEMO_APPLICATIONS : []
 }
 
+function mapBackendStatus(status) {
+  switch (status) {
+    case 'APPROVED':
+      return APPLICATION_STATUS.APPROVED
+    case 'DOCUMENTS_REQUIRED':
+      return APPLICATION_STATUS.DOCUMENTS_REQUIRED
+    case 'REJECTED':
+      return APPLICATION_STATUS.REJECTED
+    case 'PENDING':
+    default:
+      return APPLICATION_STATUS.PENDING
+  }
+}
+
+function mapCardProductName(cardType, status) {
+  if (status === 'DOCUMENTS_REQUIRED') return 'Additional Document Review'
+  switch (cardType) {
+    case 'PLATINUM':
+      return 'NIVORA Platinum'
+    case 'GOLD':
+      return 'NIVORA Gold'
+    case 'VISA':
+      return 'NIVORA Visa'
+    default:
+      return 'Credit Card Application'
+  }
+}
+
+function mapEmploymentTypeToBackend(employmentType = '') {
+  switch (employmentType) {
+    case 'self-employed':
+      return 'SELF_EMPLOYED'
+    case 'student':
+      return 'STUDENT'
+    case 'unemployed':
+      return 'UNEMPLOYED'
+    case 'salaried':
+    default:
+      return 'SALARIED'
+  }
+}
+
+function resolveEmployerName(formValues = {}) {
+  switch (formValues.employmentType) {
+    case 'salaried':
+      return formValues.companyName?.trim() || undefined
+    case 'self-employed':
+      return formValues.businessName?.trim() || undefined
+    case 'student':
+      return formValues.collegeName?.trim() || undefined
+    default:
+      return undefined
+  }
+}
+
+function normalizePhoneForBackend(rawMobile = '') {
+  const digits = String(rawMobile).replace(/\D/g, '')
+  if (digits.length > 10 && digits.startsWith('91')) {
+    return digits.slice(-10)
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1)
+  }
+  return digits
+}
+
+function buildBackendTimeline(dto, submittedDate, updatedDate) {
+  const mappedStatus = mapBackendStatus(dto.status)
+  if (mappedStatus === APPLICATION_STATUS.APPROVED) {
+    return [
+      {
+        label: 'Application received',
+        date: submittedDate,
+        state: 'completed',
+        detail: `Submitted as ${dto.applicationId}.`,
+      },
+      {
+        label: 'Credit score evaluated',
+        date: submittedDate,
+        state: 'completed',
+        detail: `Authoritative backend credit score: ${dto.creditScore}.`,
+      },
+      {
+        label: 'Approved',
+        date: updatedDate,
+        state: 'completed',
+        detail: dto.message,
+      },
+    ]
+  }
+  if (mappedStatus === APPLICATION_STATUS.DOCUMENTS_REQUIRED) {
+    return [
+      {
+        label: 'Application received',
+        date: submittedDate,
+        state: 'completed',
+        detail: `Submitted as ${dto.applicationId}.`,
+      },
+      {
+        label: 'Credit score evaluated',
+        date: submittedDate,
+        state: 'completed',
+        detail: `Score ${dto.creditScore} — routed for additional document review.`,
+      },
+      {
+        label: 'Additional documents required',
+        date: updatedDate,
+        state: 'warning',
+        detail: dto.message,
+      },
+    ]
+  }
+  return [
+    {
+      label: 'Application received',
+      date: submittedDate,
+      state: 'completed',
+      detail: `Submitted as ${dto.applicationId}.`,
+    },
+    {
+      label: 'Status update',
+      date: updatedDate,
+      state: mappedStatus === APPLICATION_STATUS.REJECTED ? 'danger' : 'active',
+      detail: dto.message || 'Application is being processed.',
+    },
+  ]
+}
+
+function buildBackendNextSteps(dto) {
+  if (dto.status === 'APPROVED') {
+    return [
+      'Review your masked card details and credit limit inside My Cards.',
+      dto.firstTimeLogin
+        ? 'Complete your mandatory first-time 4-digit PIN setup before first use.'
+        : 'Your card PIN setup is complete.',
+    ]
+  }
+  if (dto.status === 'DOCUMENTS_REQUIRED') {
+    return [
+      'A credit score of 50 never causes an automatic rejection.',
+      'Keep recent income proof and your identity document ready for manual verification.',
+    ]
+  }
+  return ['Check back on this page for live backend status updates.']
+}
+
+export function mapBackendApplicationResponse(dto) {
+  const submittedDate = dto.createdAt ? formatIndianDate(dto.createdAt) : formatToday()
+  const updatedDate = dto.updatedAt ? formatIndianDate(dto.updatedAt) : submittedDate
+  const mappedStatus = mapBackendStatus(dto.status)
+
+  return {
+    id: dto.applicationId,
+    customerId: dto.customerId,
+    applicantName: dto.fullName,
+    product: mapCardProductName(dto.cardType, dto.status),
+    submittedAt: submittedDate,
+    updatedAt: updatedDate,
+    status: mappedStatus,
+    score: dto.creditScore ?? null,
+    creditLimit: dto.creditLimit !== null && dto.creditLimit !== undefined ? Number(dto.creditLimit) : null,
+    cardId: dto.maskedCardNumber ? dto.applicationId : null,
+    maskedCardNumber: dto.maskedCardNumber || null,
+    temporaryCardNumber: dto.temporaryCardNumber || null,
+    temporaryPin: dto.temporaryPin || null,
+    firstTimeLogin: dto.firstTimeLogin ?? null,
+    isDemoSubmission: false,
+    isEstimate: false,
+    summary: dto.message || '',
+    nextSteps: buildBackendNextSteps(dto),
+    timeline: buildBackendTimeline(dto, submittedDate, updatedDate),
+  }
+}
+
 /**
- * Returns all persisted demo applications for the signed-in customer.
+ * Returns applications for the signed-in customer.
  */
 export async function getApplications(user) {
   if (!APP_CONFIG.useMockData) {
-    void apiClient
-    throw new Error('Backend applications endpoint contract is not configured yet.')
+    const response = await apiClient.get('/applications')
+    const list = Array.isArray(response.data) ? response.data : []
+    return list.map(mapBackendApplicationResponse)
   }
 
   await delay(180)
@@ -60,12 +236,12 @@ export async function getApplications(user) {
 }
 
 /**
- * Loads a single application by ID for the signed-in customer (never generates a new ID).
+ * Loads a single application by ID.
  */
 export async function getApplicationById(applicationId, user) {
   if (!APP_CONFIG.useMockData) {
-    void apiClient
-    throw new Error('Backend application tracking endpoint contract is not configured yet.')
+    const response = await apiClient.get(`/applications/${applicationId}`)
+    return mapBackendApplicationResponse(response.data)
   }
 
   await delay(160)
@@ -77,16 +253,62 @@ export async function getApplicationById(applicationId, user) {
 }
 
 /**
- * Submits a complete credit card application using actual customer data.
- * Generates a unique demo reference ID, persists non-sensitive application data,
- * and issues a demo masked card when the demo estimate maps to an approved tier.
- *
- * Future Spring Boot integration: swap with confirmed apiClient POST call.
+ * Fetches authoritative stored customer credit score from GET /api/credit-scores/{customerId}.
+ */
+export async function getCustomerCreditScore(customerId) {
+  if (!APP_CONFIG.useMockData && customerId) {
+    const response = await apiClient.get(`/credit-scores/${customerId}`)
+    return response.data
+  }
+  return null
+}
+
+/**
+ * Submits a credit card application via POST /api/applications.
  */
 export async function submitApplication(formValues, user, existingCreditScore = null) {
   if (!APP_CONFIG.useMockData) {
-    void apiClient
-    throw new Error('Backend application submission endpoint contract is not configured yet.')
+    const payload = {
+      fullName: formValues.fullName.trim(),
+      email: formValues.email.trim().toLowerCase(),
+      phoneNumber: normalizePhoneForBackend(formValues.mobile),
+      dateOfBirth: formValues.dateOfBirth,
+      address: formatFullIndianAddress(formValues),
+      employmentType: mapEmploymentTypeToBackend(formValues.employmentType),
+      employerName: resolveEmployerName(formValues),
+      annualSalary: computeEffectiveAnnualIncome(formValues),
+      existingCardCount: Number(formValues.existingCardsCount || 0),
+      documentType: formValues.documentType || 'PAN',
+      documentNumber: String(formValues.documentNumber || '').trim().toUpperCase(),
+    }
+
+    const response = await apiClient.post('/applications', payload)
+    const dto = response.data
+    const application = mapBackendApplicationResponse(dto)
+
+    let issuedCard = null
+    if (dto.status === 'APPROVED' && dto.maskedCardNumber) {
+      issuedCard = mapBackendCardSummary({
+        cardId: dto.applicationId,
+        applicationId: dto.applicationId,
+        customerId: dto.customerId,
+        cardholderName: dto.fullName,
+        cardType: dto.cardType,
+        maskedCardNumber: dto.maskedCardNumber,
+        creditLimit: dto.creditLimit,
+        firstTimeLogin: dto.firstTimeLogin,
+        createdAt: dto.createdAt,
+        updatedAt: dto.updatedAt,
+      })
+      if (dto.temporaryCardNumber) {
+        issuedCard.temporaryCardNumber = dto.temporaryCardNumber
+      }
+      if (dto.temporaryPin) {
+        issuedCard.temporaryPin = dto.temporaryPin
+      }
+    }
+
+    return { application, issuedCard }
   }
 
   await delay(550)
@@ -146,49 +368,42 @@ export async function submitApplication(formValues, user, existingCreditScore = 
     eligibilityReason: eligibility.reason,
     summary: isDocReview
       ? 'Estimated score 50 is NOT a rejection. We need a few more documents so our team can check your application fairly.'
-      : `Demo estimate approved ${eligibility.cardName} (score ${eligibility.score}, ${formatCurrency(eligibility.creditLimit)} limit). Final approval and limits come from the server.`,
+      : `Estimated match: ${eligibility.cardName} with ${formatCurrency(eligibility.creditLimit)} credit limit based on score ${eligibility.score} (demo).`,
     nextSteps: isDocReview
       ? [
-          'Keep proof of income, financial support, or bank statements ready.',
-          'Keep a valid photo ID (like Aadhaar or PAN) and address proof ready.',
-          'Document upload will turn on once the backend API is connected.',
+          'Keep your recent salary slips, income proof, or bank statement ready.',
+          'Keep your Aadhaar, PAN, or Passport and address proof ready.',
         ]
       : [
-          `Check your new masked ${eligibility.cardName} card in My Cards.`,
-          'Set your 4-digit card PIN before making your first card payment.',
-          'Final approval and credit limits are decided by the backend server.',
+          `View your masked ${eligibility.cardName} in My Cards.`,
+          'Complete first-time 4-digit PIN setup before making your first payment.',
         ],
     timeline: [
       {
-        label: 'Application received',
+        label: 'Application submitted',
         date: submittedAt,
         state: 'completed',
         detail: `Saved with application number ${id}.`,
       },
       {
-        label: 'Demo score checked',
+        label: 'Profile & financial details checked',
         date: submittedAt,
         state: 'completed',
-        detail: `Estimated score ${eligibility.score} (${eligibility.reason})`,
+        detail: eligibility.reason,
       },
-      isDocReview
-        ? {
-            label: 'We need a few more documents',
-            date: 'Current',
-            state: 'warning',
-            detail: 'Sent for a fair document check — not rejected.',
-          }
-        : {
-            label: 'Approved (Demo Estimate)',
-            date: submittedAt,
-            state: 'completed',
-            detail: `${eligibility.cardName} issued with ${formatCurrency(eligibility.creditLimit)} demo limit.`,
-          },
+      {
+        label: isDocReview ? 'Additional documents required' : 'Estimated card match ready',
+        date: submittedAt,
+        state: isDocReview ? 'warning' : 'completed',
+        detail: isDocReview
+          ? 'Score 50 needs a manual document check — never an automatic rejection.'
+          : `${eligibility.cardName} (${formatCurrency(eligibility.creditLimit)} limit).`,
+      },
     ],
   }
 
-  const nextList = [newApplication, ...existingApps]
-  saveUserApplications(user?.id, nextList)
+  const nextApps = [newApplication, ...existingApps]
+  saveUserApplications(user?.id, nextApps)
 
   return { application: newApplication, issuedCard }
 }

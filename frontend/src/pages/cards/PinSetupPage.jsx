@@ -1,6 +1,14 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, KeyRound, Lock, ShieldCheck } from 'lucide-react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+  FileBadge2,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+} from 'lucide-react'
 import { InteractiveCreditCard } from '../../components/cards'
 import {
   Badge,
@@ -16,7 +24,13 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../hooks/useToast'
 import { ROUTES } from '../../utils/constants'
 import { formatMaskedCardNumber } from '../../utils/formatters'
-import { validateConfirmPin, validatePin } from '../../utils/validators'
+import {
+  validateCardNumber,
+  validateConfirmPin,
+  validateDocumentNumber,
+  validatePin,
+  validateTemporaryPin,
+} from '../../utils/validators'
 import './PinSetupPage.css'
 
 /**
@@ -24,16 +38,23 @@ import './PinSetupPage.css'
  *
  * SECURITY GUARANTEES:
  * - Loads the card dynamically by ID from the authenticated customer's cards.
- * - Validates card status before allowing PIN setup.
- * - PIN values live only in local input state for validation and are cleared immediately.
- * - Never logged, never stored in localStorage/sessionStorage, never sent to mock storage.
+ * - Submits to PUT /api/cards/change-pin and immediately clears all sensitive state.
+ * - PIN values are never logged or written to localStorage/sessionStorage.
  */
 function PinSetupPage() {
   const { id } = useParams()
+  const location = useLocation()
   const { user } = useAuth()
   const { cards, isLoading, setupCardPin } = useApplications()
   const { showToast } = useToast()
 
+  const [cardNumber, setCardNumber] = useState(
+    () => location.state?.temporaryCardNumber || '',
+  )
+  const [temporaryPin, setTemporaryPin] = useState(
+    () => location.state?.temporaryPin || '',
+  )
+  const [documentNumber, setDocumentNumber] = useState('')
   const [pin, setPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [errors, setErrors] = useState({})
@@ -45,7 +66,8 @@ function PinSetupPage() {
     return <LoadingSpinner centered size="lg" label="Loading card details..." />
   }
 
-  const card = cards.find((item) => item.id === id) || null
+  const card =
+    cards.find((item) => item.id === id || item.applicationId === id) || null
 
   if (!card) {
     return (
@@ -69,7 +91,7 @@ function PinSetupPage() {
   }
 
   const isCardActive = card.status === 'Active'
-  const sanitizePinInput = (rawValue) => rawValue.replace(/\D/g, '').slice(0, 4)
+  const sanitizeDigits = (rawValue, maxLen) => rawValue.replace(/\D/g, '').slice(0, maxLen)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -80,9 +102,19 @@ function PinSetupPage() {
     }
 
     const nextErrors = {}
+    const cardErr = validateCardNumber(cardNumber)
+    const tempErr = validateTemporaryPin(temporaryPin)
+    const docErr = validateDocumentNumber(documentNumber)
     const pinErr = validatePin(pin)
     const confirmErr = validateConfirmPin(pin, confirmPin)
+
+    if (cardErr) nextErrors.cardNumber = cardErr
+    if (tempErr) nextErrors.temporaryPin = tempErr
+    if (docErr) nextErrors.documentNumber = docErr
     if (pinErr) nextErrors.pin = pinErr
+    else if (temporaryPin && pin === temporaryPin) {
+      nextErrors.pin = 'New PIN must be different from your temporary PIN.'
+    }
     if (confirmErr) nextErrors.confirmPin = confirmErr
 
     if (Object.keys(nextErrors).length > 0) {
@@ -93,16 +125,25 @@ function PinSetupPage() {
     setSubmitting(true)
     setSubmitError('')
     try {
-      await setupCardPin(card.id)
+      await setupCardPin(card.id, {
+        cardNumber,
+        temporaryPin,
+        documentNumber,
+        newPin: pin,
+        confirmPin,
+      })
       // Immediately clear sensitive values from ephemeral state.
+      setCardNumber('')
+      setTemporaryPin('')
+      setDocumentNumber('')
       setPin('')
       setConfirmPin('')
       setErrors({})
       setCompleted(true)
       showToast({
         tone: 'success',
-        title: 'Demo PIN setup complete',
-        message: 'No PIN value was stored or transmitted.',
+        title: 'PIN changed successfully',
+        message: 'Your first-time PIN setup is complete.',
       })
     } catch (error) {
       setSubmitError(error.message || 'Unable to complete PIN setup right now.')
@@ -119,13 +160,13 @@ function PinSetupPage() {
       </Link>
 
       <div>
-        <Badge tone="warning" dot>
-          Synthetic Demo Flow
+        <Badge tone={card.pinConfigured ? 'accent' : 'warning'} dot>
+          {card.pinConfigured ? 'PIN Configured' : 'First-Time Activation'}
         </Badge>
         <h1 className="nv-cards-title">First-Time PIN Setup</h1>
         <p className="nv-cards-subtitle">
-          Configure a 4-digit PIN for your {card.name} ({formatMaskedCardNumber(card.lastFour)}).
-          Actual secure PIN activation is handled exclusively by the Spring Boot backend.
+          Verify your 16-digit card number, temporary PIN, and identity document number to set a
+          new 4-digit PIN for {card.name} ({formatMaskedCardNumber(card.lastFour)}).
         </p>
       </div>
 
@@ -143,70 +184,107 @@ function PinSetupPage() {
           />
           <div>
             <p style={{ fontWeight: 700, marginBottom: '0.2rem' }}>{card.name}</p>
-            <p
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'var(--text-xs)',
-                color: 'var(--color-text-secondary)',
-                marginBottom: '0.5rem',
-              }}
-            >
-              {formatMaskedCardNumber(card.lastFour)}
+            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>
+              {formatMaskedCardNumber(card.lastFour)} · {card.status}
             </p>
-            <Badge tone={isCardActive ? 'success' : 'warning'} dot>
-              Status: {card.status}
-            </Badge>
           </div>
-
-          <ul className="nv-pin-security-list" aria-label="Security guarantees">
-            <li>
-              <ShieldCheck size={14} style={{ color: 'var(--color-success)' }} aria-hidden="true" />
-              <span>Never stored in localStorage or sessionStorage</span>
-            </li>
-            <li>
-              <Lock size={14} style={{ color: 'var(--color-accent-bright)' }} aria-hidden="true" />
-              <span>Never logged or retained after submission</span>
-            </li>
-          </ul>
+          <FormAlert tone="info">
+            <ShieldCheck
+              size={14}
+              style={{ display: 'inline', verticalAlign: '-2px', marginRight: '5px' }}
+              aria-hidden="true"
+            />
+            PIN values are verified over HTTPS/API and stored only as BCrypt hashes on the server.
+          </FormAlert>
         </Card>
 
         <Card padding="lg">
-          {!isCardActive ? (
-            <FormAlert tone="warning" title="Card not active">
-              PIN setup is unavailable while card status is <strong>{card.status}</strong>.
-            </FormAlert>
-          ) : completed ? (
-            <div className="nv-pin-success">
-              <FormAlert tone="success" title="Demo PIN setup validated">
-                Your 4-digit PIN passed format and confirmation checks and was immediately cleared
-                from memory. Actual PIN activation will be performed securely by the Spring Boot
-                backend once connected.
+          {completed ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <FormAlert tone="success" title="First-time PIN setup complete">
+                <CheckCircle2
+                  size={15}
+                  style={{ display: 'inline', verticalAlign: '-2px', marginRight: '5px' }}
+                  aria-hidden="true"
+                />
+                Your new 4-digit PIN is active and all sensitive inputs have been cleared from memory.
               </FormAlert>
-
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                Your card status now shows <strong>PIN Configured (Demo)</strong>.
-              </p>
-
-              <Button
-                to={ROUTES.CARDS}
-                variant="primary"
-                leftIcon={<CheckCircle2 size={16} aria-hidden="true" />}
-              >
+              <Button to={ROUTES.CARDS} variant="primary">
+                Return to My Cards
+              </Button>
+            </div>
+          ) : card.pinConfigured ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <FormAlert tone="info" title="First-time PIN change already completed">
+                This card&apos;s first-time PIN setup has already been completed.
+              </FormAlert>
+              <Button to={ROUTES.CARDS} variant="primary">
                 Return to My Cards
               </Button>
             </div>
           ) : (
-            <form className="nv-pin-form" onSubmit={handleSubmit} autoComplete="off" noValidate>
+            <form className="nv-pin-form" onSubmit={handleSubmit} noValidate>
               {submitError && <FormAlert tone="error">{submitError}</FormAlert>}
 
-              <FormAlert tone="info" title="Demo security notice">
-                Inputs stay masked and are cleared immediately upon submission. Avoid repeated
-                digits (such as 0000).
-              </FormAlert>
+              <Input
+                label="16-digit card number"
+                name="cardNumber"
+                type="text"
+                inputMode="numeric"
+                maxLength={16}
+                placeholder="0000123456789012"
+                value={cardNumber}
+                onChange={(event) => {
+                  setCardNumber(sanitizeDigits(event.target.value, 16))
+                  if (errors.cardNumber) setErrors((prev) => ({ ...prev, cardNumber: '' }))
+                  if (submitError) setSubmitError('')
+                }}
+                error={errors.cardNumber}
+                leftIcon={<CreditCard size={16} />}
+                required
+              />
+
+              <Input
+                label="Temporary 4-digit PIN"
+                name="temporaryPin"
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                autoComplete="one-time-code"
+                placeholder="••••"
+                value={temporaryPin}
+                onChange={(event) => {
+                  setTemporaryPin(sanitizeDigits(event.target.value, 4))
+                  if (errors.temporaryPin) setErrors((prev) => ({ ...prev, temporaryPin: '' }))
+                  if (submitError) setSubmitError('')
+                }}
+                error={errors.temporaryPin}
+                leftIcon={<KeyRound size={16} />}
+                required
+              />
+
+              <Input
+                label="Identity document number"
+                name="documentNumber"
+                type="text"
+                placeholder="ABCDE1234F"
+                value={documentNumber}
+                onChange={(event) => {
+                  setDocumentNumber(event.target.value)
+                  if (errors.documentNumber) {
+                    setErrors((prev) => ({ ...prev, documentNumber: '' }))
+                  }
+                  if (submitError) setSubmitError('')
+                }}
+                error={errors.documentNumber}
+                leftIcon={<FileBadge2 size={16} />}
+                hint="Enter the same document number used on your application."
+                required
+              />
 
               <Input
                 label="New 4-digit PIN"
-                name="newPin"
+                name="pin"
                 type="password"
                 inputMode="numeric"
                 maxLength={4}
@@ -214,11 +292,12 @@ function PinSetupPage() {
                 placeholder="••••"
                 value={pin}
                 onChange={(event) => {
-                  setPin(sanitizePinInput(event.target.value))
+                  setPin(sanitizeDigits(event.target.value, 4))
                   if (errors.pin) setErrors((prev) => ({ ...prev, pin: '' }))
+                  if (submitError) setSubmitError('')
                 }}
                 error={errors.pin}
-                leftIcon={<KeyRound size={16} />}
+                leftIcon={<Lock size={16} />}
                 required
               />
 
@@ -232,8 +311,9 @@ function PinSetupPage() {
                 placeholder="••••"
                 value={confirmPin}
                 onChange={(event) => {
-                  setConfirmPin(sanitizePinInput(event.target.value))
+                  setConfirmPin(sanitizeDigits(event.target.value, 4))
                   if (errors.confirmPin) setErrors((prev) => ({ ...prev, confirmPin: '' }))
+                  if (submitError) setSubmitError('')
                 }}
                 error={errors.confirmPin}
                 leftIcon={<Lock size={16} />}
@@ -241,7 +321,7 @@ function PinSetupPage() {
               />
 
               <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-                {submitting ? 'Validating...' : 'Complete demo PIN setup'}
+                {submitting ? 'Updating PIN...' : 'Complete PIN setup'}
               </Button>
             </form>
           )}
