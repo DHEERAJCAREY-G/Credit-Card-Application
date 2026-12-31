@@ -1,10 +1,18 @@
 package com.bank.creditcard.controller;
 
 import com.bank.creditcard.dto.request.RegisterRequest;
-import com.bank.creditcard.dto.response.UserResponse;
-import com.bank.creditcard.service.RegistrationService;
+import com.bank.creditcard.dto.request.LoginRequest;
 
+import com.bank.creditcard.dto.response.UserResponse;
+import com.bank.creditcard.dto.response.LoginResponse;
+
+import com.bank.creditcard.service.RegistrationService;
+import com.bank.creditcard.service.LoginService;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -17,16 +25,29 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final RegistrationService registrationService;
+    private final LoginService loginService;
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(
             @Valid @RequestBody RegisterRequest request) {
 
-        UserResponse response =
-                registrationService.register(request);
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(registrationService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+
+        return ResponseEntity.ok(
+                loginService.login(
+                    request,
+                    httpRequest,
+                    httpResponse
+                )
+        );
     }
 }

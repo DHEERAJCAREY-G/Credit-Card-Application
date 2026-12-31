@@ -4,6 +4,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.AccountStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -17,7 +19,17 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
     }
+@ExceptionHandler({
+    BadCredentialsException.class,
+    AccountStatusException.class
+})
+public ProblemDetail handleAuthenticationFailure() {
 
+    return ProblemDetail.forStatusAndDetail(
+            HttpStatus.UNAUTHORIZED,
+            "Invalid email or password"
+    );
+}
     @ExceptionHandler(DuplicateEmailException.class)
     public ProblemDetail handleDuplicateEmail(
             DuplicateEmailException ex) {
