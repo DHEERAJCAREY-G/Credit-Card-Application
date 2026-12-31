@@ -27,7 +27,7 @@ public class SecurityConfig {
                     SessionCreationPolicy.IF_REQUIRED))
 
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/csrf").permitAll()
+                .requestMatchers("/api/auth/csrf" ,"/api/auth/register").permitAll()
                 .anyRequest().authenticated())
 
             .formLogin(AbstractHttpConfigurer::disable)
