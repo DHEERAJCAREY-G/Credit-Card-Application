@@ -311,4 +311,29 @@ class CreditCardIntegrationTest {
 				.andExpect(jsonPath("$.temporaryCardNumber").doesNotExist())
 				.andExpect(jsonPath("$.temporaryPin").doesNotExist());
 	}
+
+	@Test
+	void openApiSpec_shouldIncludeAllApplicationEndpoints() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.components.securitySchemes.csrfToken").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/csrf'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/register'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/me'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/me'].put").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/logout'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/forgot-password'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/auth/reset-password'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/health'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/applications'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/applications'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/applications/{applicationId}'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/applications/draft'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/applications/draft'].put").exists())
+				.andExpect(jsonPath("$.paths['/api/applications/draft'].delete").exists())
+				.andExpect(jsonPath("$.paths['/api/credit-scores/{customerId}'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/cards'].get").exists())
+				.andExpect(jsonPath("$.paths['/api/cards/change-pin'].put").exists());
+	}
 }

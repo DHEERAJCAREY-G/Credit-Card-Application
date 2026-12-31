@@ -5,6 +5,7 @@ import com.bank.creditcard.dto.ApplicationResponseDTO;
 import com.bank.creditcard.dto.ErrorResponseDTO;
 import com.bank.creditcard.service.ApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -63,8 +64,13 @@ public class ApplicationController {
 			summary = "List authenticated customer's applications",
 			description = "Returns all credit card applications linked to the signed-in customer account."
 	)
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Applications retrieved"),
+			@ApiResponse(responseCode = "401", description = "Authentication required",
+					content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+	})
 	public ResponseEntity<List<ApplicationResponseDTO>> getMyApplications(
-			Authentication authentication
+			@Parameter(hidden = true) Authentication authentication
 	) {
 		String email = authentication != null ? authentication.getName() : null;
 		return ResponseEntity.ok(applicationService.getApplicationsForAccount(email));

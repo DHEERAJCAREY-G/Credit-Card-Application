@@ -8,6 +8,7 @@ import com.bank.creditcard.repository.CreditCardRepository;
 import com.bank.creditcard.service.PinService;
 import com.bank.creditcard.util.CardNumberGenerator;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,7 +47,13 @@ public class CardController {
 			summary = "List authenticated customer's credit cards",
 			description = "Returns masked credit card summaries belonging to the signed-in customer."
 	)
-	public ResponseEntity<List<CardSummaryDTO>> getMyCards(Authentication authentication) {
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Cards retrieved"),
+			@ApiResponse(responseCode = "401", description = "Authentication required",
+					content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+	})
+	public ResponseEntity<List<CardSummaryDTO>> getMyCards(
+			@Parameter(hidden = true) Authentication authentication) {
 		if (authentication == null || authentication.getName() == null) {
 			return ResponseEntity.ok(List.of());
 		}

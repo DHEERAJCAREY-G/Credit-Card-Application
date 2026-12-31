@@ -2,6 +2,11 @@ package com.bank.creditcard.controller;
 
 import com.bank.creditcard.entity.ApplicationDraft;
 import com.bank.creditcard.repository.ApplicationDraftRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,6 +29,7 @@ import java.util.Locale;
 @RestController
 @RequestMapping("/api/applications/draft")
 @RequiredArgsConstructor
+@Tag(name = "Applications", description = "Submit credit card applications and check approval status")
 public class ApplicationDraftController {
 
 	private final ApplicationDraftRepository draftRepository;
@@ -31,7 +37,17 @@ public class ApplicationDraftController {
 
 	@GetMapping
 	@Transactional(readOnly = true)
-	public ResponseEntity<JsonNode> getDraft(Authentication authentication) {
+	@Operation(
+			summary = "Get saved application draft",
+			description = "Returns the authenticated customer's in-progress application form draft if present."
+	)
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Draft found"),
+			@ApiResponse(responseCode = "204", description = "No saved draft"),
+			@ApiResponse(responseCode = "401", description = "Authentication required")
+	})
+	public ResponseEntity<JsonNode> getDraft(
+			@Parameter(hidden = true) Authentication authentication) {
 		if (authentication == null || authentication.getName() == null) {
 			return ResponseEntity.noContent().build();
 		}
@@ -49,8 +65,16 @@ public class ApplicationDraftController {
 
 	@PutMapping
 	@Transactional
+	@Operation(
+			summary = "Save application draft",
+			description = "Saves or updates the authenticated customer's in-progress application draft in the database."
+	)
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Draft saved"),
+			@ApiResponse(responseCode = "401", description = "Authentication required")
+	})
 	public ResponseEntity<Void> saveDraft(
-			Authentication authentication,
+			@Parameter(hidden = true) Authentication authentication,
 			@RequestBody JsonNode draftPayload
 	) {
 		if (authentication == null || authentication.getName() == null) {
@@ -70,7 +94,16 @@ public class ApplicationDraftController {
 
 	@DeleteMapping
 	@Transactional
-	public ResponseEntity<Void> deleteDraft(Authentication authentication) {
+	@Operation(
+			summary = "Delete application draft",
+			description = "Clears any saved in-progress application draft for the authenticated customer."
+	)
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Draft deleted"),
+			@ApiResponse(responseCode = "401", description = "Authentication required")
+	})
+	public ResponseEntity<Void> deleteDraft(
+			@Parameter(hidden = true) Authentication authentication) {
 		if (authentication != null && authentication.getName() != null) {
 			draftRepository.deleteById(normalizeEmail(authentication.getName()));
 		}
