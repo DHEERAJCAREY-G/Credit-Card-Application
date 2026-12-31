@@ -1,0 +1,527 @@
+/* ==========================================================================
+   NIVORA Interactive 360° 3D Credit Card + Soft Floating Annotations
+   ========================================================================== */
+
+.nv-card3d-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nv-card3d-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-3);
+}
+
+.nv-card3d-stage--annotated {
+  padding-inline: clamp(0rem, 9vw, 9.5rem);
+  padding-block: var(--space-6);
+}
+
+.nv-card3d-perspective {
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 1.586 / 1;
+  perspective: 1200px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  position: relative;
+  z-index: 2;
+}
+
+.nv-card3d-perspective--compact {
+  max-width: 320px;
+}
+
+.nv-card3d-perspective:active {
+  cursor: grabbing;
+}
+
+.nv-card3d-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.nv-card3d-body--smooth {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nv-card3d-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #f8fafc;
+  box-shadow:
+    0 26px 56px -18px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+  isolation: isolate;
+}
+
+.nv-card3d-face--compact {
+  border-radius: 16px;
+}
+
+.nv-card3d-front {
+  padding: 1.45rem 1.6rem;
+}
+
+.nv-card3d-face--compact.nv-card3d-front {
+  padding: 1.15rem 1.3rem;
+}
+
+.nv-card3d-back {
+  transform: rotateY(180deg);
+  padding: 1.25rem 0 1.3rem;
+  justify-content: flex-start;
+  gap: 1.05rem;
+}
+
+/* Metallic finishes */
+.nv-card3d--platinum {
+  background: linear-gradient(135deg, #212c44 0%, #0d1424 46%, #243352 100%);
+  border: 1px solid rgba(191, 219, 254, 0.34);
+}
+
+.nv-card3d--gold {
+  background: linear-gradient(135deg, #32281a 0%, #17130e 50%, #44341e 100%);
+  border: 1px solid rgba(245, 208, 130, 0.36);
+}
+
+.nv-card3d--visa {
+  background: linear-gradient(135deg, #133163 0%, #091733 52%, #1d448a 100%);
+  border: 1px solid rgba(96, 165, 250, 0.38);
+}
+
+/* Dynamic specular light reflection following pointer */
+.nv-card3d-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 78%) var(--glare-y, 20%),
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(147, 197, 253, 0.08) 28%,
+    transparent 58%
+  );
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 240ms ease;
+}
+
+.nv-card3d-texture {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Front elements */
+.nv-card3d__row,
+.nv-card3d__chip-row,
+.nv-card3d__number,
+.nv-card3d__footer {
+  position: relative;
+  z-index: 1;
+}
+
+.nv-card3d__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.nv-card3d__brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.22em;
+}
+
+.nv-card3d__tier {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.24rem 0.62rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.nv-card3d--gold .nv-card3d__tier {
+  border-color: rgba(245, 208, 130, 0.42);
+  background: rgba(245, 208, 130, 0.14);
+  color: #fde68a;
+}
+
+.nv-card3d--platinum .nv-card3d__tier {
+  border-color: rgba(191, 219, 254, 0.42);
+  background: rgba(191, 219, 254, 0.14);
+  color: #dbeafe;
+}
+
+.nv-card3d__chip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.nv-card3d__chip {
+  width: 44px;
+  height: 32px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #e2e8f0 0%, #94a3b8 48%, #cbd5e1 100%);
+  border: 1px solid rgba(15, 23, 42, 0.35);
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.72);
+}
+
+.nv-card3d--gold .nv-card3d__chip {
+  background: linear-gradient(145deg, #fef3c7 0%, #d4a64c 52%, #f5dfa0 100%);
+}
+
+.nv-card3d__chip::before,
+.nv-card3d__chip::after {
+  content: '';
+  position: absolute;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+}
+
+.nv-card3d__chip::before {
+  inset: 6px 13px;
+  border-radius: 3px;
+}
+
+.nv-card3d__chip::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid rgba(15, 23, 42, 0.25);
+  border-bottom: 0;
+}
+
+.nv-card3d__number {
+  font-family: var(--font-mono);
+  font-size: clamp(0.95rem, 1.8vw, 1.18rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(248, 250, 252, 0.96);
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-card3d-face--compact .nv-card3d__number {
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+
+.nv-card3d__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.nv-card3d__meta-label {
+  display: block;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.58);
+  margin-bottom: 0.14rem;
+}
+
+.nv-card3d__meta-value {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: rgba(248, 250, 252, 0.94);
+}
+
+.nv-card3d__network {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.86);
+  text-align: right;
+}
+
+/* Back face elements */
+.nv-card3d__stripe {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 44px;
+  background: linear-gradient(180deg, #05070c 0%, #111827 50%, #05070c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.nv-card3d__back-content {
+  position: relative;
+  z-index: 1;
+  padding-inline: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.nv-card3d__sig-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.nv-card3d__signature {
+  height: 32px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      -25deg,
+      rgba(226, 232, 240, 0.95) 0px,
+      rgba(226, 232, 240, 0.95) 6px,
+      rgba(203, 213, 225, 0.95) 6px,
+      rgba(203, 213, 225, 0.95) 12px
+    );
+  display: flex;
+  align-items: center;
+  padding-inline: 0.65rem;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+.nv-card3d__cvv-mask {
+  height: 32px;
+  padding-inline: 0.6rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: #cbd5e1;
+}
+
+.nv-card3d__back-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: rgba(226, 232, 240, 0.8);
+}
+
+.nv-card3d__back-note {
+  font-size: 0.58rem;
+  line-height: 1.45;
+  color: rgba(203, 213, 225, 0.65);
+}
+
+/* Controls below card */
+.nv-card3d-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.nv-card3d-flip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-default);
+  background: rgba(13, 22, 45, 0.78);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.nv-card3d-flip-btn:hover {
+  color: #ffffff;
+  border-color: var(--color-accent-border);
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.nv-card3d-hint {
+  font-size: 0.68rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Soft Floating Annotations */
+.nv-annotations-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.nv-annotation {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  animation: nv-annotation-in 480ms var(--ease-out) both;
+}
+
+@keyframes nv-annotation-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nv-annotation__pill {
+  padding: 0.36rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(9, 16, 34, 0.82);
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+}
+
+.nv-annotation__label {
+  display: block;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93c5fd;
+  line-height: 1.2;
+}
+
+.nv-annotation__value {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.nv-annotation__line {
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.65), rgba(96, 165, 250, 0.18));
+}
+
+.nv-annotation__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #60a5fa;
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.9);
+  flex-shrink: 0;
+}
+
+/* Balanced perimeter anchors (desktop) */
+.nv-annotation--tl {
+  top: 10%;
+  left: 0;
+}
+
+.nv-annotation--tr {
+  top: 12%;
+  right: 0;
+  flex-direction: row-reverse;
+}
+
+.nv-annotation--bl {
+  bottom: 12%;
+  left: 0;
+}
+
+.nv-annotation--br {
+  bottom: 10%;
+  right: 0;
+  flex-direction: row-reverse;
+}
+
+/* Collapse annotations cleanly on tablet / mobile so nothing overlaps */
+@media (max-width: 1120px) {
+  .nv-card3d-stage--annotated {
+    padding-inline: 0;
+    padding-block: var(--space-3);
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .nv-annotations-layer {
+    position: static;
+    width: 100%;
+    max-width: 440px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    pointer-events: auto;
+  }
+
+  .nv-annotation {
+    position: static;
+    flex-direction: row !important;
+  }
+
+  .nv-annotation__line,
+  .nv-annotation__dot {
+    display: none;
+  }
+
+  .nv-annotation__pill {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-card3d-body--smooth {
+    transition: none;
+  }
+  .nv-annotation {
+    animation: none;
+  }
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, KeyRound, Lock, ShieldCheck } from 'lucide-react'
-import { CreditCardVisual } from '../../components/cards'
+import { InteractiveCreditCard } from '../../components/cards'
 import {
   Badge,
   Button,
@@ -131,7 +131,7 @@ function PinSetupPage() {
 
       <div className="nv-pin-grid">
         <Card padding="lg" className="nv-pin-card-preview">
-          <CreditCardVisual
+          <InteractiveCreditCard
             variant={card.variant}
             tierLabel={card.tier}
             holderName={card.cardholderName || user?.fullName || 'CARDHOLDER'}
@@ -139,6 +139,7 @@ function PinSetupPage() {
             expiry={card.expiry}
             network={card.network}
             compact
+            showHint={false}
           />
           <div>
             <p style={{ fontWeight: 700, marginBottom: '0.2rem' }}>{card.name}</p>

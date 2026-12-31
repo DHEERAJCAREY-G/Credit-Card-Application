@@ -10,7 +10,7 @@ import {
   User,
   XCircle,
 } from 'lucide-react'
-import { CreditCardVisual } from '../../components/cards'
+import { InteractiveCreditCard } from '../../components/cards'
 import {
   Badge,
   Button,
@@ -223,13 +223,15 @@ function DashboardPage() {
 
           {primaryCard ? (
             <div className="nv-card-showcase">
-              <CreditCardVisual
+              <InteractiveCreditCard
                 variant={primaryCard.variant}
                 tierLabel={primaryCard.tier}
                 holderName={primaryCard.cardholderName || user?.fullName || 'CARDHOLDER'}
                 lastFour={primaryCard.lastFour}
                 expiry={primaryCard.expiry}
                 network={primaryCard.network}
+                compact
+                showHint={false}
               />
 
               <div className="nv-card-details">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronUp, KeyRound, ShieldCheck } from 'lucide-react'
 import { Badge, Button, Card } from '../common'
 import { formatCurrency, formatMaskedCardNumber } from '../../utils/formatters'
-import CreditCardVisual from './CreditCardVisual'
+import InteractiveCreditCard from './InteractiveCreditCard'
 import './CardSummaryItem.css'
 
 /**
@@ -19,13 +19,14 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
   return (
     <Card padding="lg" className="nv-card-item">
       <div className="nv-card-item__visual">
-        <CreditCardVisual
+        <InteractiveCreditCard
           variant={card.variant}
           tierLabel={card.tier}
           holderName={holderName}
           lastFour={card.lastFour}
           expiry={card.expiry}
           network={card.network}
+          compact
         />
       </div>
 

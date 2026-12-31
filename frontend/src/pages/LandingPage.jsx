@@ -11,7 +11,7 @@ import {
   Scale,
   ShieldCheck,
 } from 'lucide-react'
-import { CreditCardVisual } from '../components/cards'
+import { CreditCardVisual, InteractiveCreditCard } from '../components/cards'
 import { Badge, Button, Card } from '../components/common'
 import {
   APPLICATION_STEPS,
@@ -40,18 +40,19 @@ const KEY_METRICS = [
   { value: 'Fair check', label: 'Score 50 is never auto-rejected' },
 ]
 
-function getStackPosition(index, activeIndex, total) {
-  const offset = (index - activeIndex + total) % total
-  if (offset === 0) return 'front'
-  if (offset === 1) return 'mid'
-  return 'back'
-}
-
 /**
  * NIVORA public landing page (route: /).
  */
 function LandingPage() {
   const [activeCardIndex, setActiveCardIndex] = useState(0)
+  const activeProduct = CARD_PRODUCTS[activeCardIndex] || CARD_PRODUCTS[0]
+
+  const heroAnnotations = [
+    { label: 'Card category', value: activeProduct.name },
+    { label: 'Demo limit', value: activeProduct.limitDisplay },
+    { label: 'Payments', value: 'Contactless ready' },
+    { label: 'Card safety', value: 'Masked digits only' },
+  ]
 
   return (
     <>
@@ -107,38 +108,29 @@ function LandingPage() {
           </div>
 
           <div className="nv-hero__visual">
-            <div className="nv-card-stage" aria-live="polite">
+            <div className="nv-hero-3d-wrap">
               <div className="nv-card-stage__glow" aria-hidden="true" />
-              {CARD_PRODUCTS.map((product, index) => {
-                const position = getStackPosition(index, activeCardIndex, CARD_PRODUCTS.length)
-                return (
-                  <div
-                    key={product.id}
-                    className={`nv-card-stage__slot nv-card-stage__slot--${position}`}
-                    onClick={() => setActiveCardIndex(index)}
-                  >
-                    <CreditCardVisual
-                      variant={product.accent}
-                      tierLabel={product.tier}
-                      lastFour={product.sampleLastFour}
-                      limitLabel={product.limitDisplay}
-                      network={product.network}
-                      expiry="09/29"
-                    />
-                  </div>
-                )
-              })}
+              <InteractiveCreditCard
+                key={activeProduct.id}
+                variant={activeProduct.accent}
+                tierLabel={activeProduct.tier}
+                holderName="DEMO CARDHOLDER"
+                lastFour={activeProduct.sampleLastFour}
+                limitLabel={activeProduct.limitDisplay}
+                network={activeProduct.network}
+                expiry="09/29"
+                annotations={heroAnnotations}
+              />
             </div>
 
-            <div className="nv-card-switcher" role="tablist" aria-label="Preview credit card tiers">
+            <div className="nv-card-switcher" role="group" aria-label="Choose card tier to preview">
               {CARD_PRODUCTS.map((product, index) => {
                 const isActive = index === activeCardIndex
                 return (
                   <button
                     key={product.id}
                     type="button"
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-pressed={isActive}
                     className={`nv-card-switcher__btn ${isActive ? 'nv-card-switcher__btn--active' : ''}`}
                     onClick={() => setActiveCardIndex(index)}
                   >

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, MessageCircle, RotateCcw, Send, X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { Headphones, MessageCircle, RotateCcw, Send, X } from 'lucide-react'
 import { useApplications } from '../../hooks/useApplications'
 import { useAuth } from '../../hooks/useAuth'
 import {
-  CHATBOT_SUGGESTED_QUESTIONS,
   CHATBOT_WELCOME_MESSAGE,
+  getPageMeta,
   sendChatMessage,
 } from '../../services/chatbotService'
 import { formatIndianTime } from '../../utils/formatters'
@@ -22,13 +23,16 @@ function createInitialMessages() {
 }
 
 /**
- * Floating NIVORA virtual banking assistant.
- * Accessible across public, auth, and customer workspace routes.
- * Keeps conversation in session memory only — NEVER writes chat logs to browser storage.
+ * NIVORA Help Assistant — page-aware customer service guide backed strictly by
+ * the centralized NIVORA knowledge base (no external AI API).
+ * Keeps conversation in React state only — never stored in browser storage.
  */
 function SupportChatbot() {
+  const location = useLocation()
   const { user } = useAuth()
   const { applications, cards } = useApplications()
+
+  const pageMeta = getPageMeta(location.pathname)
 
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState(() => createInitialMessages())
@@ -71,7 +75,8 @@ function SupportChatbot() {
     setIsTyping(true)
 
     try {
-      const response = await sendChatMessage(trimmed, nextHistory, {
+      const response = await sendChatMessage(trimmed, {
+        pathname: location.pathname,
         user,
         applications,
         cards,
@@ -94,7 +99,7 @@ function SupportChatbot() {
           isError: true,
           text:
             error.message ||
-            'Sorry, I could not reply right now. Please try again in a moment.',
+            "I'm sorry, I don't have confirmed information about that. Please contact the NIVORA support team.",
           time: formatIndianTime(),
         },
       ])
@@ -117,93 +122,101 @@ function SupportChatbot() {
     setIsTyping(false)
   }
 
-  const showSuggestions = messages.length <= 2
-
   return (
     <>
       {isOpen && (
         <section
-          className="nv-chat-window"
+          className="nv-help-window"
           role="dialog"
-          aria-label="NIVORA virtual banking assistant"
+          aria-label="NIVORA Help Assistant"
         >
-          <header className="nv-chat-header">
-            <div className="nv-chat-header__identity">
-              <span className="nv-chat-avatar" aria-hidden="true">
-                <Bot size={19} />
+          <header className="nv-help-header">
+            <div className="nv-help-header__identity">
+              <span className="nv-help-avatar" aria-hidden="true">
+                <Headphones size={19} />
               </span>
               <div>
-                <h2 className="nv-chat-title">NIVORA Assistant</h2>
-                <p className="nv-chat-status">Temporary demo mode</p>
+                <h2 className="nv-help-title">NIVORA Help Assistant</h2>
+                <p className="nv-help-subtitle">
+                  <span className="nv-help-dot" aria-hidden="true" />
+                  <span>Customer Support Guide</span>
+                </p>
               </div>
             </div>
 
-            <div className="nv-chat-header__actions">
+            <div className="nv-help-header__actions">
               <button
                 type="button"
-                className="nv-chat-icon-btn"
-                aria-label="Restart chat"
-                title="Restart chat"
+                className="nv-help-icon-btn"
+                aria-label="Restart conversation"
+                title="Restart conversation"
                 onClick={handleReset}
               >
-                <RotateCcw size={16} aria-hidden="true" />
+                <RotateCcw size={15} aria-hidden="true" />
               </button>
               <button
                 type="button"
-                className="nv-chat-icon-btn"
-                aria-label="Close chat assistant"
-                title="Close chat"
+                className="nv-help-icon-btn"
+                aria-label="Close help assistant"
+                title="Close"
                 onClick={() => setIsOpen(false)}
               >
-                <X size={18} aria-hidden="true" />
+                <X size={17} aria-hidden="true" />
               </button>
             </div>
           </header>
 
-          <div className="nv-chat-notice">
-            Demo mode — no live AI backend is connected yet. Please never share passwords, OTPs,
-            PINs, CVVs, or full card numbers.
+          <div className="nv-help-context-bar">
+            <span>
+              Viewing: <strong>{pageMeta.label}</strong>
+            </span>
+            <span>Answers from NIVORA guide</span>
           </div>
 
-          <div className="nv-chat-messages" aria-live="polite">
+          <div className="nv-help-messages" aria-live="polite">
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`nv-chat-bubble-wrap nv-chat-bubble-wrap--${msg.role}`}
+                className={`nv-help-bubble-wrap nv-help-bubble-wrap--${msg.role}`}
               >
                 <div
                   className={[
-                    'nv-chat-bubble',
-                    `nv-chat-bubble--${msg.role}`,
-                    msg.isError ? 'nv-chat-bubble--error' : '',
+                    'nv-help-bubble',
+                    `nv-help-bubble--${msg.role}`,
+                    msg.isError ? 'nv-help-bubble--error' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
                 >
                   {msg.text}
                 </div>
-                <span className="nv-chat-time">{msg.time}</span>
+                <span className="nv-help-time">{msg.time}</span>
               </div>
             ))}
 
-            {showSuggestions && !isTyping && (
-              <div className="nv-chat-suggestions" aria-label="Suggested questions">
-                {CHATBOT_SUGGESTED_QUESTIONS.map((question) => (
-                  <button
-                    key={question}
-                    type="button"
-                    className="nv-chat-chip"
-                    onClick={() => handleSend(question)}
-                  >
-                    {question}
-                  </button>
-                ))}
-              </div>
+            {!isTyping && (
+              <>
+                <span className="nv-help-suggestions-label">
+                  Helpful on {pageMeta.label}
+                </span>
+                <div className="nv-help-suggestions" aria-label="Suggested questions">
+                  {pageMeta.suggestions.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      className="nv-help-chip"
+                      onClick={() => handleSend(question)}
+                    >
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
             {isTyping && (
-              <div className="nv-chat-bubble-wrap nv-chat-bubble-wrap--assistant">
-                <div className="nv-chat-typing" role="status" aria-label="Assistant is typing">
+              <div className="nv-help-bubble-wrap nv-help-bubble-wrap--assistant">
+                <div className="nv-help-typing" role="status" aria-label="Assistant is typing">
                   <span />
                   <span />
                   <span />
@@ -215,7 +228,7 @@ function SupportChatbot() {
           </div>
 
           <form
-            className="nv-chat-composer"
+            className="nv-help-composer"
             onSubmit={(event) => {
               event.preventDefault()
               handleSend()
@@ -224,9 +237,9 @@ function SupportChatbot() {
             <input
               ref={inputRef}
               type="text"
-              className="nv-chat-input"
+              className="nv-help-input"
               aria-label="Ask a question"
-              placeholder="Type your question..."
+              placeholder="Ask about cards, applying, or status..."
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
@@ -234,32 +247,41 @@ function SupportChatbot() {
             />
             <button
               type="submit"
-              className="nv-chat-send"
+              className="nv-help-send"
               aria-label="Send message"
               disabled={isTyping || !input.trim()}
             >
               <Send size={16} aria-hidden="true" />
             </button>
           </form>
+
+          <p className="nv-help-footer-note">
+            Never share your PIN, password, OTP, or CVV in chat.
+          </p>
         </section>
       )}
 
-      <button
-        type="button"
-        className={`nv-chat-launcher ${isOpen ? 'nv-chat-launcher--open' : ''}`}
-        aria-label={isOpen ? 'Close NIVORA help chat' : 'Open NIVORA help chat'}
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
-      >
-        {isOpen ? (
-          <X size={22} aria-hidden="true" />
-        ) : (
-          <>
-            <MessageCircle size={20} aria-hidden="true" />
-            <span className="nv-chat-launcher__text">Need help?</span>
-          </>
+      <div className="nv-help-launcher-wrap">
+        {!isOpen && (
+          <span className="nv-help-tooltip" role="tooltip">
+            Need help?
+          </span>
         )}
-      </button>
+        <button
+          type="button"
+          className={`nv-help-launcher ${isOpen ? 'nv-help-launcher--open' : ''}`}
+          aria-label={isOpen ? 'Close NIVORA Help Assistant' : 'Need help? Open NIVORA Help Assistant'}
+          aria-expanded={isOpen}
+          title="Need help?"
+          onClick={() => setIsOpen((prev) => !prev)}
+        >
+          {isOpen ? (
+            <X size={22} aria-hidden="true" />
+          ) : (
+            <MessageCircle size={24} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </>
   )
 }
