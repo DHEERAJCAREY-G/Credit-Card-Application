@@ -13,6 +13,7 @@ import com.bank.creditcard.security.CustomUserDetailsService;
 import com.bank.creditcard.service.CurrentUserService;
 import com.bank.creditcard.service.LoginService;
 import com.bank.creditcard.service.LogoutService;
+import com.bank.creditcard.service.PasswordRecoveryService;
 import com.bank.creditcard.service.RegistrationService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     LoginService.class,
     CurrentUserService.class,
     LogoutService.class,
+    PasswordRecoveryService.class,
     AuthEndpointsTests.InMemoryUserRepositoryConfig.class
 })
 class AuthEndpointsTests {
@@ -203,5 +205,72 @@ class AuthEndpointsTests {
         MockHttpSession invalidatedRef = new MockHttpSession();
         mockMvc.perform(get("/api/auth/me").session(invalidatedRef))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgotPasswordReturnsSecurityQuestionsForValidEmail() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "ALICE@EXAMPLE.COM"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Security questions retrieved"))
+                .andExpect(jsonPath("$.email").value("alice@example.com"))
+                .andExpect(jsonPath("$.securityQuestions[0]").value("FIRST_PET"))
+                .andExpect(jsonPath("$.securityQuestions[1]").value("FAVORITE_BOOK"))
+                .andExpect(jsonPath("$.securityQuestions.length()").value(2));
+    }
+
+    @Test
+    void forgotPasswordReturnsNotFoundForUnknownEmail() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "unknown@example.com"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No account found with the provided email"));
+    }
+
+    @Test
+    void forgotPasswordValidatesEmailAndCsrf() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
     }
 }

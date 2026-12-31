@@ -1,14 +1,17 @@
 package com.bank.creditcard.controller;
 
+import com.bank.creditcard.dto.request.ForgotPasswordRequest;
 import com.bank.creditcard.dto.request.RegisterRequest;
 import com.bank.creditcard.dto.request.LoginRequest;
 
+import com.bank.creditcard.dto.response.ForgotPasswordResponse;
 import com.bank.creditcard.dto.response.LogoutResponse;
 import com.bank.creditcard.dto.response.UserResponse;
 import com.bank.creditcard.dto.response.LoginResponse;
 
 import com.bank.creditcard.service.CurrentUserService;
 import com.bank.creditcard.service.LogoutService;
+import com.bank.creditcard.service.PasswordRecoveryService;
 import com.bank.creditcard.service.RegistrationService;
 import com.bank.creditcard.service.LoginService;
 
@@ -32,6 +35,7 @@ public class AuthController {
     private final LoginService loginService;
     private final CurrentUserService currentUserService;
     private final LogoutService logoutService;
+    private final PasswordRecoveryService passwordRecoveryService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
@@ -53,6 +57,15 @@ public class AuthController {
                     httpRequest,
                     httpResponse
                 )
+        );
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ForgotPasswordResponse> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+
+        return ResponseEntity.ok(
+                passwordRecoveryService.forgotPassword(request)
         );
     }
 

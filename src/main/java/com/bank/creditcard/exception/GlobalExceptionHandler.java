@@ -19,6 +19,26 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
     }
+
+    @ExceptionHandler(InvalidPasswordResetException.class)
+    public ProblemDetail handleInvalidPasswordReset(
+            InvalidPasswordResetException ex) {
+
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+    }
+
+    @ExceptionHandler(AccountNotFoundException.class)
+    public ProblemDetail handleAccountNotFound(
+            AccountNotFoundException ex) {
+
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage()
+        );
+    }
 @ExceptionHandler({
     BadCredentialsException.class,
     AccountStatusException.class
