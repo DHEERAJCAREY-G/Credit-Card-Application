@@ -13,6 +13,7 @@ export const ROUTES = {
   RESET_PASSWORD: '/reset-password',
   DASHBOARD: '/dashboard',
   APPLY: '/apply',
+  APPLY_SUCCESS: '/apply/success/:id',
   APPLICATION_STATUS: '/applications/:id',
   CARDS: '/cards',
   CARD_PIN_SETUP: '/cards/:id/setup-pin',

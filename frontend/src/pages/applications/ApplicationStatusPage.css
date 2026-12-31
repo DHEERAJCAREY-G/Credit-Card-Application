@@ -1,0 +1,206 @@
+.nv-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.nv-track-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  width: fit-content;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.nv-track-back:hover {
+  color: var(--color-text-primary);
+}
+
+.nv-track-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.nv-track-title {
+  font-size: var(--text-3xl);
+  margin: var(--space-2) 0 0.35rem;
+}
+
+.nv-track-id {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-accent-bright);
+}
+
+.nv-track-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.nv-track-meta__label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin-bottom: 0.25rem;
+}
+
+.nv-track-meta__value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.nv-track-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.nv-track-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.nv-track-card-title {
+  font-size: var(--text-lg);
+  margin-bottom: 0.25rem;
+}
+
+.nv-track-card-subtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--space-5);
+}
+
+.nv-next-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.nv-next-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.nv-next-steps__bullet {
+  color: var(--color-accent-bright);
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.nv-demo-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: rgba(9, 16, 34, 0.6);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.nv-demo-pill {
+  padding: 0.32rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.nv-demo-pill:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.nv-demo-pill--active {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-bright);
+}
+
+@media (max-width: 980px) {
+  .nv-track-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nv-track-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .nv-track-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Submitted application snapshot (shared presentation with ApplyPage review) */
+.nv-track .nv-review-block {
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: rgba(6, 11, 24, 0.5);
+}
+
+.nv-track .nv-review-block__title {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.nv-track .nv-review-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.nv-track .nv-review-item dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin-bottom: 0.15rem;
+}
+
+.nv-track .nv-review-item dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .nv-track .nv-review-list {
+    grid-template-columns: 1fr;
+  }
+}

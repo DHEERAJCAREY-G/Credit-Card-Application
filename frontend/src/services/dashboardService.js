@@ -1,19 +1,20 @@
 import apiClient from './apiClient'
+import { getApplications } from './applicationService'
+import { getCreditCards } from './cardService'
 import { APP_CONFIG } from './config'
+import {
+  APPLICATION_STATUS,
+  APPLICATION_STATUS_TONES,
+} from './mock/mockApplicationData'
 import {
   DEMO_DASHBOARD_SUMMARY,
   EMPTY_DASHBOARD_SUMMARY,
 } from './mock/mockData'
 
-function delay(ms = 350) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
-}
-
 /**
  * Fetches dashboard summary data for the signed-in customer.
- * Uses clearly labeled synthetic demo data until backend endpoints are confirmed.
+ * Integrates live in-memory demo applications and cards from Milestone 3 services
+ * so new submissions immediately reflect on /dashboard.
  */
 export async function getDashboardSummary(user) {
   if (!APP_CONFIG.useMockData) {
@@ -23,11 +24,51 @@ export async function getDashboardSummary(user) {
     )
   }
 
-  await delay(380)
+  const [applications, cards] = await Promise.all([
+    getApplications(user),
+    getCreditCards(user),
+  ])
 
-  if (user?.isDemoAccount) {
-    return DEMO_DASHBOARD_SUMMARY
+  const base = user?.isDemoAccount ? DEMO_DASHBOARD_SUMMARY : EMPTY_DASHBOARD_SUMMARY
+
+  const approvedCount = applications.filter(
+    (app) => app.status === APPLICATION_STATUS.APPROVED,
+  ).length
+  const rejectedCount = applications.filter(
+    (app) => app.status === APPLICATION_STATUS.REJECTED,
+  ).length
+  const pendingCount = applications.length - approvedCount - rejectedCount
+
+  const normalizedApplications = applications.map((app) => ({
+    id: app.id,
+    product: app.product,
+    status: app.status,
+    tone: APPLICATION_STATUS_TONES[app.status] || 'neutral',
+    submittedAt: app.submittedAt,
+    note: app.summary,
+  }))
+
+  const dynamicActivity = applications
+    .filter((app) => app.isDemoSubmission)
+    .map((app) => ({
+      id: `act-sub-${app.id}`,
+      type: 'application',
+      title: `Application ${app.id} submitted`,
+      description: app.summary,
+      timestamp: 'Just now',
+      tone: APPLICATION_STATUS_TONES[app.status] || 'accent',
+    }))
+
+  return {
+    ...base,
+    applicationStats: {
+      total: applications.length,
+      approved: approvedCount,
+      pending: pendingCount,
+      rejected: rejectedCount,
+    },
+    approvedCards: cards,
+    applications: normalizedApplications,
+    recentActivity: [...dynamicActivity, ...base.recentActivity],
   }
-
-  return EMPTY_DASHBOARD_SUMMARY
 }

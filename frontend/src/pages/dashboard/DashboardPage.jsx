@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity,
@@ -21,8 +20,9 @@ import {
   LoadingSpinner,
 } from '../../components/common'
 import CreditScoreGauge from '../../components/dashboard/CreditScoreGauge'
+import { useApplications } from '../../hooks/useApplications'
 import { useAuth } from '../../hooks/useAuth'
-import { getDashboardSummary } from '../../services/dashboardService'
+import { APPLICATION_STATUS_TONES } from '../../services/mock/mockApplicationData'
 import { ROUTES } from '../../utils/constants'
 import { formatCurrency } from '../../utils/formatters'
 import './DashboardPage.css'
@@ -34,116 +34,96 @@ function getGreeting() {
   return 'Good evening'
 }
 
-const QUICK_ACTIONS = [
-  {
-    title: 'Apply for a credit card',
-    description: 'Start a guided multi-step application matched to your financial profile.',
-    to: ROUTES.APPLY,
-    cta: 'Start application',
-    icon: FilePlus2,
-  },
-  {
-    title: 'View applications',
-    description: 'Check live status timelines and next steps for your recent submissions.',
-    to: '/applications/NV-2026-1042',
-    cta: 'Track status',
-    icon: FileText,
-  },
-  {
-    title: 'View credit cards',
-    description: 'Review your approved limits, masked card details, and PIN setup status.',
-    to: ROUTES.CARDS,
-    cta: 'Open wallet',
-    icon: CreditCard,
-  },
-  {
-    title: 'Manage profile',
-    description: 'Keep your contact, residential address, and employment details current.',
-    to: ROUTES.PROFILE,
-    cta: 'Edit profile',
-    icon: User,
-  },
-]
-
 /**
- * Authenticated customer dashboard (route: /dashboard).
+ * Dynamic authenticated customer dashboard (route: /dashboard).
+ * Reads exclusively from AuthContext + centralized ApplicationContext.
  */
 function DashboardPage() {
   const { user } = useAuth()
-  const [summary, setSummary] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const {
+    applications,
+    cards,
+    isLoading,
+    error,
+    creditScoreSummary,
+    applicationStats,
+    recentActivity,
+    refreshData,
+  } = useApplications()
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await getDashboardSummary(user)
-      setSummary(data)
-    } catch (err) {
-      setError(err.message || 'Unable to load dashboard summary.')
-    } finally {
-      setLoading(false)
-    }
-  }, [user])
-
-  useEffect(() => {
-    let active = true
-    getDashboardSummary(user)
-      .then((data) => {
-        if (active) setSummary(data)
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Unable to load dashboard summary.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [user])
-
-  if (loading) {
+  if (isLoading) {
     return <LoadingSpinner centered size="lg" label="Loading your banking overview..." />
   }
 
   if (error) {
-    return <ErrorState description={error} onRetry={loadDashboard} />
+    return <ErrorState description={error} onRetry={refreshData} />
   }
 
   const firstName = user?.fullName?.split(/\s+/)[0] || 'there'
-  const stats = summary?.applicationStats ?? { total: 0, approved: 0, pending: 0, rejected: 0 }
-  const primaryCard = summary?.approvedCards?.[0] ?? null
-  const applications = summary?.applications ?? []
-  const recentActivity = summary?.recentActivity ?? []
+  const primaryCard = cards[0] ?? null
+  const firstAppId = applications[0]?.id ?? null
+
+  const quickActions = [
+    {
+      title: 'Apply for a credit card',
+      description: 'Start a dynamic application tailored to your employment and financial profile.',
+      to: ROUTES.APPLY,
+      cta: 'Start application',
+      icon: FilePlus2,
+    },
+    {
+      title: 'Track applications',
+      description: firstAppId
+        ? `Check live timeline updates starting with ${firstAppId}.`
+        : 'Submit an application first to unlock live status tracking.',
+      to: firstAppId ? `/applications/${firstAppId}` : ROUTES.APPLY,
+      cta: firstAppId ? 'Track latest' : 'Apply now',
+      icon: FileText,
+    },
+    {
+      title: 'View credit cards',
+      description:
+        cards.length > 0
+          ? `Manage your ${cards.length} approved card${cards.length > 1 ? 's' : ''} and PIN setup.`
+          : 'Approved cards and credit limits appear here once issued.',
+      to: ROUTES.CARDS,
+      cta: 'View My Cards',
+      icon: CreditCard,
+    },
+    {
+      title: 'Manage profile',
+      description: 'Keep your contact, address, and employment details current.',
+      to: ROUTES.PROFILE,
+      cta: 'Edit profile',
+      icon: User,
+    },
+  ]
 
   const statItems = [
     {
       label: 'Total Applications',
-      value: stats.total,
-      hint: 'All submitted inquiries',
+      value: applicationStats.total,
+      hint: 'Submitted for this account',
       icon: FileText,
       tone: 'accent',
     },
     {
       label: 'Approved',
-      value: stats.approved,
-      hint: 'Ready for use',
+      value: applicationStats.approved,
+      hint: 'Demo estimate or issued',
       icon: CheckCircle2,
       tone: 'success',
     },
     {
       label: 'Pending / Review',
-      value: stats.pending,
+      value: applicationStats.pending,
       hint: 'Includes document review',
       icon: Clock3,
       tone: 'warning',
     },
     {
       label: 'Rejected',
-      value: stats.rejected,
+      value: applicationStats.rejected,
       hint: 'Score 50 is never auto-rejected',
       icon: XCircle,
       tone: 'neutral',
@@ -162,9 +142,9 @@ function DashboardPage() {
             {getGreeting()}, {firstName}
           </h1>
           <p className="nv-dash-welcome__subtitle">
-            {user?.isDemoAccount
-              ? 'Here is a synthetic preview of your credit profile, application progress, and active NIVORA card.'
-              : 'Your NIVORA workspace is ready. Submit your first credit card application to receive a backend eligibility assessment.'}
+            {applications.length > 0
+              ? `You currently have ${applications.length} application${applications.length > 1 ? 's' : ''} and ${cards.length} active card${cards.length === 1 ? '' : 's'} linked to your profile.`
+              : 'Your NIVORA workspace is ready. Submit your first dynamic credit card application to receive a personalized demo eligibility estimate.'}
           </p>
         </div>
 
@@ -207,27 +187,35 @@ function DashboardPage() {
           <div className="nv-panel-header">
             <div>
               <h2 className="nv-panel-title">Credit Score Overview</h2>
-              <p className="nv-panel-subtitle">{summary.creditScore.lastUpdated}</p>
+              <p className="nv-panel-subtitle">{creditScoreSummary.lastUpdated}</p>
             </div>
             <Badge tone="neutral">Demo Scale 0–500</Badge>
           </div>
 
           <CreditScoreGauge
-            value={summary.creditScore.value}
-            max={summary.creditScore.max}
-            category={summary.creditScore.category}
+            value={creditScoreSummary.value}
+            max={creditScoreSummary.max}
+            category={creditScoreSummary.category}
           />
 
-          <p className="nv-score-copy">{summary.creditScore.explanation}</p>
+          <p className="nv-score-copy">{creditScoreSummary.explanation}</p>
         </Card>
 
         <Card padding="lg" className="nv-panel-card">
           <div className="nv-panel-header">
             <div>
-              <h2 className="nv-panel-title">Approved Credit Card</h2>
-              <p className="nv-panel-subtitle">Masked preview for account safety</p>
+              <h2 className="nv-panel-title">Approved Credit Cards</h2>
+              <p className="nv-panel-subtitle">
+                {cards.length > 0
+                  ? `${cards.length} card${cards.length > 1 ? 's' : ''} associated with ${user?.fullName}`
+                  : 'Masked preview for account safety'}
+              </p>
             </div>
-            {primaryCard && <Badge tone="success" dot>{primaryCard.status}</Badge>}
+            {primaryCard && (
+              <Badge tone="success" dot>
+                {primaryCard.status}
+              </Badge>
+            )}
           </div>
 
           {primaryCard ? (
@@ -235,7 +223,7 @@ function DashboardPage() {
               <CreditCardVisual
                 variant={primaryCard.variant}
                 tierLabel={primaryCard.tier}
-                holderName={user?.fullName || 'CARDHOLDER'}
+                holderName={primaryCard.cardholderName || user?.fullName || 'CARDHOLDER'}
                 lastFour={primaryCard.lastFour}
                 expiry={primaryCard.expiry}
                 network={primaryCard.network}
@@ -253,25 +241,38 @@ function DashboardPage() {
                   </span>
                 </div>
                 <div>
-                  <span className="nv-card-detail__label">Card Status</span>
-                  <span className="nv-card-detail__value">{primaryCard.status}</span>
+                  <span className="nv-card-detail__label">Available Credit</span>
+                  <span className="nv-card-detail__value tabular-nums">
+                    {formatCurrency(primaryCard.availableCredit ?? primaryCard.creditLimit)}
+                  </span>
                 </div>
               </div>
 
-              <Button
-                to={ROUTES.CARDS}
-                variant="outline"
-                fullWidth
-                rightIcon={<ArrowRight size={15} aria-hidden="true" />}
-              >
-                View card details &amp; PIN settings
-              </Button>
+              <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <Button
+                  to={ROUTES.CARDS}
+                  variant="outline"
+                  style={{ flex: '1 1 180px' }}
+                  rightIcon={<ArrowRight size={15} aria-hidden="true" />}
+                >
+                  View My Cards {cards.length > 1 ? `(${cards.length})` : ''}
+                </Button>
+                {!primaryCard.pinConfigured && (
+                  <Button
+                    to={`/cards/${primaryCard.id}/setup-pin`}
+                    variant="primary"
+                    style={{ flex: '1 1 160px' }}
+                  >
+                    Set up PIN
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
             <EmptyState
               icon={<CreditCard size={24} />}
               title="No approved cards yet"
-              description="Once an application is approved by the backend service, your card visual and credit limit will appear here safely."
+              description="Submit an application to receive a demo card estimate or view backend-approved cards once connected."
               action={
                 <Button to={ROUTES.APPLY} variant="primary" size="sm">
                   Start application
@@ -289,7 +290,7 @@ function DashboardPage() {
         </div>
 
         <div className="nv-actions-grid">
-          {QUICK_ACTIONS.map((action) => {
+          {quickActions.map((action) => {
             const Icon = action.icon
             return (
               <Link key={action.title} to={action.to} className="nv-quick-action">
@@ -316,7 +317,7 @@ function DashboardPage() {
           <div className="nv-panel-header">
             <div>
               <h2 className="nv-panel-title">Application Progress</h2>
-              <p className="nv-panel-subtitle">Recent submissions and review stages</p>
+              <p className="nv-panel-subtitle">Your submitted applications and statuses</p>
             </div>
           </div>
 
@@ -329,12 +330,22 @@ function DashboardPage() {
                       <span>{app.product}</span>
                       <span className="nv-app-row__id">{app.id}</span>
                     </div>
-                    <p className="nv-app-row__note">{app.note}</p>
+                    <p className="nv-app-row__note">{app.summary}</p>
                   </div>
 
                   <div className="nv-app-row__right">
-                    <Badge tone={app.tone}>{app.status}</Badge>
+                    <Badge tone={APPLICATION_STATUS_TONES[app.status] || 'neutral'}>
+                      {app.status}
+                    </Badge>
                     <span className="nv-app-row__date">{app.submittedAt}</span>
+                    <Link
+                      to={`/applications/${app.id}`}
+                      className="nv-quick-action__link"
+                      aria-label={`Track application ${app.id}`}
+                    >
+                      <span>Track</span>
+                      <ArrowRight size={12} aria-hidden="true" />
+                    </Link>
                   </div>
                 </li>
               ))}
@@ -342,8 +353,13 @@ function DashboardPage() {
           ) : (
             <EmptyState
               icon={<FileText size={22} />}
-              title="No applications submitted"
-              description="Track submitted applications and supplemental document requests from this panel."
+              title="No applications submitted yet"
+              description="Apply for a NIVORA card to track progress, eligibility estimates, and document requests here."
+              action={
+                <Button to={ROUTES.APPLY} variant="primary" size="sm">
+                  Apply for a card
+                </Button>
+              }
             />
           )}
         </Card>
@@ -352,7 +368,7 @@ function DashboardPage() {
           <div className="nv-panel-header">
             <div>
               <h2 className="nv-panel-title">Recent Activity</h2>
-              <p className="nv-panel-subtitle">Account and application updates</p>
+              <p className="nv-panel-subtitle">Latest updates from your applications</p>
             </div>
             <Activity size={18} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden="true" />
           </div>
@@ -377,7 +393,7 @@ function DashboardPage() {
             <EmptyState
               icon={<Activity size={22} />}
               title="No recent activity yet"
-              description="Updates about your credit card applications, approvals, and security events will appear here."
+              description="Updates about your submitted applications, card approvals, and reviews will appear here."
             />
           )}
         </Card>

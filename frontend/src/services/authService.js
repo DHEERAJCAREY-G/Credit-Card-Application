@@ -61,6 +61,15 @@ export function getStoredSession() {
   }
 }
 
+function toStableDemoUserId(email = '') {
+  const slug = email
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return `user-${slug || 'guest'}`
+}
+
 /**
  * Registers a new customer account.
  * Future Spring Boot integration: invoke apiClient once the signup contract is confirmed.
@@ -75,10 +84,14 @@ export async function signup({ fullName, email, mobile }) {
 
   await delay(650)
 
+  const normalizedEmail = email.trim().toLowerCase()
   const newUser = {
-    id: `user-${Date.now()}`,
+    id:
+      normalizedEmail === DEMO_CUSTOMER.email
+        ? DEMO_CUSTOMER.id
+        : toStableDemoUserId(normalizedEmail),
     fullName: fullName.trim(),
-    email: email.trim().toLowerCase(),
+    email: normalizedEmail,
     mobile: mobile.trim(),
     addressLine: '',
     city: '',
@@ -122,7 +135,7 @@ export async function login({ email, rememberMe = false, useDemoProfile = false 
   const user = isDemoMatch
     ? { ...DEMO_CUSTOMER }
     : {
-        id: `user-${Date.now()}`,
+        id: toStableDemoUserId(normalizedEmail),
         fullName: normalizedEmail
           .split('@')[0]
           .replace(/[._-]+/g, ' ')

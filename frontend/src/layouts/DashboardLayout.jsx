@@ -31,6 +31,14 @@ const PAGE_TITLES = {
   [ROUTES.CARDS]: 'My Credit Cards',
 }
 
+function getPageTitle(pathname) {
+  if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
+  if (pathname.startsWith('/apply/success/')) return 'Application Submitted'
+  if (pathname.startsWith('/applications/')) return 'Application Tracking'
+  if (pathname.endsWith('/setup-pin')) return 'First-Time PIN Setup'
+  return 'NIVORA Banking'
+}
+
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return 'NV'
@@ -76,7 +84,7 @@ function DashboardLayout() {
     navigate(ROUTES.HOME, { replace: true })
   }
 
-  const pageTitle = PAGE_TITLES[location.pathname] || 'NIVORA Banking'
+  const pageTitle = getPageTitle(location.pathname)
 
   return (
     <div className="nv-dash-shell">
