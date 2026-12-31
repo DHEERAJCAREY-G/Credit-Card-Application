@@ -1,0 +1,112 @@
+.nv-toast-stack {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: calc(var(--z-modal) + 5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.nv-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(11, 18, 36, 0.96);
+  border: 1px solid var(--color-border-default);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-primary);
+  animation: nv-toast-in var(--duration-base) var(--ease-out);
+}
+
+.nv-toast--success {
+  border-color: var(--color-success-border);
+}
+
+.nv-toast--success .nv-toast__icon {
+  color: #34d399;
+}
+
+.nv-toast--error {
+  border-color: var(--color-danger-border);
+}
+
+.nv-toast--error .nv-toast__icon {
+  color: #fb7185;
+}
+
+.nv-toast--info {
+  border-color: var(--color-info-border);
+}
+
+.nv-toast--info .nv-toast__icon {
+  color: #38bdf8;
+}
+
+.nv-toast__icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.nv-toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nv-toast__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nv-toast__message {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+  margin-top: 0.15rem;
+}
+
+.nv-toast__close {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  padding: 0.2rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+
+.nv-toast__close:hover {
+  color: var(--color-text-primary);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+@keyframes nv-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 540px) {
+  .nv-toast-stack {
+    right: var(--space-4);
+    left: var(--space-4);
+    bottom: var(--space-4);
+    width: auto;
+  }
+}

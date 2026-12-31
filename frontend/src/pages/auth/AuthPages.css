@@ -1,0 +1,109 @@
+.nv-auth-card {
+  width: 100%;
+}
+
+.nv-auth-header {
+  margin-bottom: var(--space-6);
+}
+
+.nv-auth-title {
+  font-size: var(--text-3xl);
+  margin-bottom: 0.45rem;
+}
+
+.nv-auth-subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.nv-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nv-auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.nv-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.nv-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent-primary);
+  cursor: pointer;
+}
+
+.nv-auth-inline-link {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-accent-bright);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.nv-auth-inline-link:hover {
+  color: #bfdbfe;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nv-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.nv-auth-divider::before,
+.nv-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+.nv-auth-demo-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-accent-border);
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.nv-auth-demo-box__text {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.nv-auth-footer {
+  margin-top: var(--space-6);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.nv-auth-success-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
