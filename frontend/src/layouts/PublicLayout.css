@@ -1,0 +1,9 @@
+.nv-public-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.nv-public-layout__main {
+  flex: 1 0 auto;
+}

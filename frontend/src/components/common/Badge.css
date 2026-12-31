@@ -1,0 +1,50 @@
+.nv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.72rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.nv-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.nv-badge--accent {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-bright);
+}
+
+.nv-badge--neutral {
+  background: rgba(148, 163, 184, 0.1);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-secondary);
+}
+
+.nv-badge--success {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+  color: #34d399;
+}
+
+.nv-badge--warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: #fbbf24;
+}
+
+.nv-badge--danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: #fb7185;
+}

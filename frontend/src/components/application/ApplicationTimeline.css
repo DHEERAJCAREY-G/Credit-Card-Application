@@ -1,0 +1,112 @@
+.nv-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nv-timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.nv-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+.nv-timeline__rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.nv-timeline__item:not(:last-child) .nv-timeline__rail::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: -24px;
+  width: 2px;
+  background: var(--color-border-subtle);
+}
+
+.nv-timeline__item--completed:not(:last-child) .nv-timeline__rail::after {
+  background: rgba(16, 185, 129, 0.45);
+}
+
+.nv-timeline__node {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-default);
+  background: rgba(13, 22, 45, 0.9);
+  color: var(--color-text-tertiary);
+  z-index: 1;
+}
+
+.nv-timeline__item--completed .nv-timeline__node {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+  color: #34d399;
+}
+
+.nv-timeline__item--active .nv-timeline__node {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-bright);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14);
+}
+
+.nv-timeline__item--warning .nv-timeline__node {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: #fbbf24;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.14);
+}
+
+.nv-timeline__item--danger .nv-timeline__node {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: #fb7185;
+}
+
+.nv-timeline__body {
+  padding-top: 0.18rem;
+}
+
+.nv-timeline__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 0.25rem;
+}
+
+.nv-timeline__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.nv-timeline__item--upcoming .nv-timeline__title {
+  color: var(--color-text-tertiary);
+}
+
+.nv-timeline__date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-tertiary);
+}
+
+.nv-timeline__detail {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}

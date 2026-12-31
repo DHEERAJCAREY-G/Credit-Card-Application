@@ -1,0 +1,71 @@
+.nv-pin-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 820px;
+}
+
+.nv-track-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  width: fit-content;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.nv-track-back:hover {
+  color: var(--color-text-primary);
+}
+
+.nv-pin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.nv-pin-card-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.nv-pin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nv-pin-security-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.nv-pin-security-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nv-pin-success {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+@media (max-width: 820px) {
+  .nv-pin-grid {
+    grid-template-columns: 1fr;
+  }
+}

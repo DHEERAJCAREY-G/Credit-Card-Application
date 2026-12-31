@@ -1,0 +1,35 @@
+.nv-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.nv-loader--centered {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-12) var(--space-6);
+}
+
+.nv-loader__ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(148, 163, 184, 0.22);
+  border-top-color: var(--color-accent-bright);
+  animation: nv-spin 0.75s linear infinite;
+}
+
+.nv-loader--lg .nv-loader__ring {
+  width: 36px;
+  height: 36px;
+  border-width: 3px;
+}
+
+.nv-loader--sm .nv-loader__ring {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
