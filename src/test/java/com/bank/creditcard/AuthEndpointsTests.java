@@ -273,4 +273,276 @@ class AuthEndpointsTests {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void resetPasswordWithSecurityAnswersUpdatesPasswordAndAllowsNewLogin() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "securityAnswers": [
+                                    { "question": "FIRST_PET", "answer": "  FLUFFY " },
+                                    { "question": "FAVORITE_BOOK", "answer": "Dune" }
+                                  ],
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Password reset successful"))
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+
+        // Old password no longer works
+        MockHttpSession loginSession = new MockHttpSession();
+        String loginCsrf = fetchCsrfToken(loginSession);
+        mockMvc.perform(post("/api/auth/login")
+                        .session(loginSession)
+                        .header("X-CSRF-TOKEN", loginCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "password": "StrongPass1234!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        // New password works
+        mockMvc.perform(post("/api/auth/login")
+                        .session(loginSession)
+                        .header("X-CSRF-TOKEN", loginCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "password": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+    }
+
+    @Test
+    void resetPasswordWithCredentialsWorksWhenUnauthenticatedAndAuthenticated() throws Exception {
+        // Unauthenticated with email + currentPassword
+        MockHttpSession anonSession = new MockHttpSession();
+        String anonCsrf = fetchCsrfToken(anonSession);
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(anonSession)
+                        .header("X-CSRF-TOKEN", anonCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "currentPassword": "StrongPass1234!",
+                                  "newPassword": "UpdatedPass1234!",
+                                  "confirmPassword": "UpdatedPass1234!"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Password reset successful"));
+
+        // Authenticated without email (uses session principal)
+        MockHttpSession authSession = new MockHttpSession();
+        String authCsrf = fetchCsrfToken(authSession);
+        mockMvc.perform(post("/api/auth/login")
+                        .session(authSession)
+                        .header("X-CSRF-TOKEN", authCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "password": "UpdatedPass1234!"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        String postLoginCsrf = fetchCsrfToken(authSession);
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(authSession)
+                        .header("X-CSRF-TOKEN", postLoginCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "UpdatedPass1234!",
+                                  "newPassword": "FinalPass12345!",
+                                  "confirmPassword": "FinalPass12345!"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+
+        // Authenticated user cannot reset another account's email
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(authSession)
+                        .header("X-CSRF-TOKEN", postLoginCsrf)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "other@example.com",
+                                  "currentPassword": "FinalPass12345!",
+                                  "newPassword": "AnotherPass1234!",
+                                  "confirmPassword": "AnotherPass1234!"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void resetPasswordRejectsInvalidCredentialsRecoveryAnswersAndBadRequests() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String csrfToken = fetchCsrfToken(session);
+
+        // Wrong current password -> 401
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "currentPassword": "WrongPassword1!",
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        // Wrong security answer -> 401
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "securityAnswers": [
+                                    { "question": "FIRST_PET", "answer": "rex" },
+                                    { "question": "FAVORITE_BOOK", "answer": "dune" }
+                                  ],
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        // Wrong security question for user -> 401
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "securityAnswers": [
+                                    { "question": "FIRST_PET", "answer": "fluffy" },
+                                    { "question": "CHILDHOOD_NICKNAME", "answer": "ally" }
+                                  ],
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        // Unknown email -> 401
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "nobody@example.com",
+                                  "currentPassword": "StrongPass1234!",
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        // Mismatched passwords -> 400
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "currentPassword": "StrongPass1234!",
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "DifferentPass123!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Both currentPassword and securityAnswers provided -> 400
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "currentPassword": "StrongPass1234!",
+                                  "securityAnswers": [
+                                    { "question": "FIRST_PET", "answer": "fluffy" },
+                                    { "question": "FAVORITE_BOOK", "answer": "dune" }
+                                  ],
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Neither currentPassword nor securityAnswers -> 400
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Only 1 security answer -> 400
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "alice@example.com",
+                                  "securityAnswers": [
+                                    { "question": "FIRST_PET", "answer": "fluffy" }
+                                  ],
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Missing email when unauthenticated -> 400
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .session(session)
+                        .header("X-CSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "StrongPass1234!",
+                                  "newPassword": "NewStrongPass123!",
+                                  "confirmPassword": "NewStrongPass123!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -43,7 +43,8 @@ public class SecurityConfig {
                     "/api/auth/csrf",
                     "/api/auth/register",
                     "/api/auth/login",
-                    "/api/auth/forgot-password"
+                    "/api/auth/forgot-password",
+                    "/api/auth/reset-password"
                 ).permitAll()
 
                 .anyRequest().authenticated())

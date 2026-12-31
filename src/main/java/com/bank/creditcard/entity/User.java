@@ -50,4 +50,8 @@ public class User {
         this.passwordHash = passwordHash;
         this.securityAnswers.putAll(securityAnswers);
     }
+
+    public void updatePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }
