@@ -91,6 +91,10 @@ $env:DB_PASSWORD = "<neon-password>"
 | `DUPLICATE_CHECK_ENABLED` | `true` | Block duplicate customer applications |
 | `MAX_PIN_ATTEMPTS` | `5` | Max failed first-time PIN change attempts before HTTP `429` |
 | `SWAGGER_ENABLED` | `false` (`true` in `dev`) | Enable `/v3/api-docs` and Swagger UI |
+| `EMAIL_VERIFICATION_ENABLED` | `false` | Enable Abstract API email deliverability checks |
+| `ABSTRACT_API_KEY` | *(empty)* | Abstract API Email Validation key (keep secret!) |
+| `ABSTRACT_EMAIL_API_URL` | `https://emailvalidation.abstractapi.com/v1/` | Abstract API endpoint |
+| `EMAIL_VERIFICATION_REJECT_DISPOSABLE` | `true` | Reject disposable/throwaway email domains |
 
 ## Additional Documentation
 - [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — Endpoint contracts, validation rules, error codes

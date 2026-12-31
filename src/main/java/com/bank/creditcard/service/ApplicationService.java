@@ -42,6 +42,7 @@ public class ApplicationService {
 	private final CreditScoreService creditScoreService;
 	private final CardApprovalService cardApprovalService;
 	private final CardNumberGenerator cardNumberGenerator;
+	private final EmailVerificationService emailVerificationService;
 	private final boolean duplicateCheckEnabled;
 	private final boolean exposeTemporaryCredentials;
 
@@ -52,6 +53,7 @@ public class ApplicationService {
 			CreditScoreService creditScoreService,
 			CardApprovalService cardApprovalService,
 			CardNumberGenerator cardNumberGenerator,
+			EmailVerificationService emailVerificationService,
 			@Value("${app.application.duplicate-check-enabled:true}") boolean duplicateCheckEnabled,
 			@Value("${app.security.expose-temporary-credentials:false}") boolean exposeTemporaryCredentials
 	) {
@@ -61,6 +63,7 @@ public class ApplicationService {
 		this.creditScoreService = creditScoreService;
 		this.cardApprovalService = cardApprovalService;
 		this.cardNumberGenerator = cardNumberGenerator;
+		this.emailVerificationService = emailVerificationService;
 		this.duplicateCheckEnabled = duplicateCheckEnabled;
 		this.exposeTemporaryCredentials = exposeTemporaryCredentials;
 	}
@@ -71,6 +74,9 @@ public class ApplicationService {
 	 */
 	@Transactional
 	public ApplicationResponseDTO submitApplication(ApplicationRequestDTO request) {
+		// Verify email deliverability before creating or updating any database records.
+		emailVerificationService.verifyEmail(request.getEmail());
+
 		String normalizedDocumentNumber = normalizeDocumentNumber(request.getDocumentNumber());
 		Optional<Customer> existingCustomerOpt = customerRepository
 				.findByDocumentTypeAndDocumentNumber(request.getDocumentType(), normalizedDocumentNumber);

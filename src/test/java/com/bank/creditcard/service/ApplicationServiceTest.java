@@ -58,6 +58,9 @@ class ApplicationServiceTest {
 	@Mock
 	private CardNumberGenerator cardNumberGenerator;
 
+	@Mock
+	private EmailVerificationService emailVerificationService;
+
 	private ApplicationRequestDTO request;
 
 	@BeforeEach
@@ -86,6 +89,7 @@ class ApplicationServiceTest {
 				creditScoreService,
 				cardApprovalService,
 				cardNumberGenerator,
+				emailVerificationService,
 				true,
 				true
 		);
@@ -95,6 +99,8 @@ class ApplicationServiceTest {
 		stubApprovalFlow(customerId, applicationId, 500, CardType.PLATINUM, new BigDecimal("40000.00"), "0000123456789012", "0042");
 
 		ApplicationResponseDTO response = service.submitApplication(request);
+
+		verify(emailVerificationService).verifyEmail("Demo@Example.com");
 
 		assertEquals(applicationId, response.getApplicationId());
 		assertEquals(customerId, response.getCustomerId());
@@ -115,6 +121,7 @@ class ApplicationServiceTest {
 				creditScoreService,
 				cardApprovalService,
 				cardNumberGenerator,
+				emailVerificationService,
 				true,
 				false
 		);
@@ -137,6 +144,7 @@ class ApplicationServiceTest {
 				creditScoreService,
 				cardApprovalService,
 				cardNumberGenerator,
+				emailVerificationService,
 				true,
 				true
 		);
@@ -167,6 +175,7 @@ class ApplicationServiceTest {
 				creditScoreService,
 				cardApprovalService,
 				cardNumberGenerator,
+				emailVerificationService,
 				true,
 				true
 		);
@@ -210,6 +219,7 @@ class ApplicationServiceTest {
 				creditScoreService,
 				cardApprovalService,
 				cardNumberGenerator,
+				emailVerificationService,
 				true,
 				false
 		);

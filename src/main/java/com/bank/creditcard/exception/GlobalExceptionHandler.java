@@ -52,7 +52,12 @@ public class GlobalExceptionHandler {
 		return buildResponse(ex.getStatus(), ex.getMessage(), request, null);
 	}
 
-	@ExceptionHandler({InvalidPinException.class, InvalidDocumentException.class, IllegalArgumentException.class})
+	@ExceptionHandler({
+			InvalidPinException.class,
+			InvalidDocumentException.class,
+			InvalidEmailException.class,
+			IllegalArgumentException.class
+	})
 	public ResponseEntity<ErrorResponseDTO> handleBadRequest(
 			RuntimeException ex,
 			HttpServletRequest request
