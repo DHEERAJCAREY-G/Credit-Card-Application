@@ -244,7 +244,7 @@ class AuthEndpointsTests {
                                 }
                                 """))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("No account found with the provided email"));
+                .andExpect(jsonPath("$.message").value("No account found with the provided email"));
     }
 
     @Test

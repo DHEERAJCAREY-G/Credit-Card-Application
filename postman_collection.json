@@ -1,0 +1,86 @@
+{
+  "info": {
+    "name": "Credit Card Application & Approval API",
+    "description": "Postman collection for all backend endpoints (HCLTech Hackathon).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "applicationId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "cardNumber", "value": "0000123456789012" },
+    { "key": "temporaryPin", "value": "1234" },
+    { "key": "documentNumber", "value": "TEST12345" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Submit Application (Platinum Demo)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  if (data.applicationId) pm.collectionVariables.set('applicationId', data.applicationId);",
+              "  if (data.customerId) pm.collectionVariables.set('customerId', data.customerId);",
+              "  if (data.temporaryCardNumber) pm.collectionVariables.set('cardNumber', data.temporaryCardNumber);",
+              "  if (data.temporaryPin) pm.collectionVariables.set('temporaryPin', data.temporaryPin);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Demo User\",\n  \"email\": \"demo@example.com\",\n  \"phoneNumber\": \"9000000000\",\n  \"dateOfBirth\": \"2000-01-01\",\n  \"address\": \"Hyderabad\",\n  \"employmentType\": \"SALARIED\",\n  \"employerName\": \"Example Technologies\",\n  \"annualSalary\": 250000,\n  \"existingCardCount\": 1,\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"TEST12345\"\n}"
+        },
+        "url": "{{baseUrl}}/api/applications"
+      }
+    },
+    {
+      "name": "Get Application By ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/applications/{{applicationId}}"
+      }
+    },
+    {
+      "name": "Get Credit Score By Customer ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/credit-scores/{{customerId}}"
+      }
+    },
+    {
+      "name": "Change First-Time PIN",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"temporaryPin\": \"{{temporaryPin}}\",\n  \"documentNumber\": \"{{documentNumber}}\",\n  \"newPin\": \"5678\",\n  \"confirmPin\": \"5678\"\n}"
+        },
+        "url": "{{baseUrl}}/api/cards/change-pin"
+      }
+    }
+  ]
+}
