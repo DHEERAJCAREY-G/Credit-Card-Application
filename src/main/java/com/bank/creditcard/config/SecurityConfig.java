@@ -2,6 +2,7 @@ package com.bank.creditcard.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -50,6 +51,25 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**"
+                ).permitAll()
+
+                .requestMatchers(HttpMethod.GET,
+                    "/",
+                    "/index.html",
+                    "/assets/**",
+                    "/favicon.svg",
+                    "/icons.svg",
+                    "/login",
+                    "/signup",
+                    "/forgot-password",
+                    "/reset-password",
+                    "/dashboard",
+                    "/apply",
+                    "/apply/**",
+                    "/applications/**",
+                    "/cards",
+                    "/cards/**",
+                    "/profile"
                 ).permitAll()
 
                 .anyRequest().authenticated())

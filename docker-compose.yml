@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nivora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-creditcard}
+      POSTGRES_USER: ${POSTGRES_USER:-creditcard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-creditcard}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-creditcard} -d ${POSTGRES_DB:-creditcard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: vidyasagarreddy1365/credit-card-application:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nivora-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/creditcard}
+      DB_USERNAME: ${DB_USERNAME:-creditcard}
+      DB_PASSWORD: ${DB_PASSWORD:-creditcard}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      EXPOSE_TEMP_CREDENTIALS: ${EXPOSE_TEMP_CREDENTIALS:-true}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}
+      ABSTRACT_API_KEY: ${ABSTRACT_API_KEY:-}
+
+volumes:
+  postgres_data:
