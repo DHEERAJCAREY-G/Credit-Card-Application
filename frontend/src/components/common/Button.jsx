@@ -38,9 +38,27 @@ function Button({
     </>
   )
 
+  const isInactive = disabled || loading
+
+  const handleLinkClick = (event) => {
+    if (isInactive) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    if (rest.onClick) rest.onClick(event)
+  }
+
   if (to) {
     return (
-      <Link to={to} className={classes} aria-disabled={disabled || loading || undefined} {...rest}>
+      <Link
+        to={to}
+        className={classes}
+        aria-disabled={isInactive || undefined}
+        tabIndex={isInactive ? -1 : rest.tabIndex}
+        {...rest}
+        onClick={handleLinkClick}
+      >
         {content}
       </Link>
     )
@@ -48,7 +66,14 @@ function Button({
 
   if (href) {
     return (
-      <a href={href} className={classes} {...rest}>
+      <a
+        href={href}
+        className={classes}
+        aria-disabled={isInactive || undefined}
+        tabIndex={isInactive ? -1 : rest.tabIndex}
+        {...rest}
+        onClick={handleLinkClick}
+      >
         {content}
       </a>
     )

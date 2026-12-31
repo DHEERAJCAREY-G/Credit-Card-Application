@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useScrolled } from '../../hooks/useScrolled'
@@ -62,9 +62,9 @@ function Navbar() {
             <ul className="nv-navbar__links">
               {NAV_LINKS.map((item) => (
                 <li key={item.href}>
-                  <a href={item.href} className="nv-navbar__link">
+                  <Link to={item.href} className="nv-navbar__link">
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -116,9 +116,9 @@ function Navbar() {
             <ul className="nv-navbar__mobile-links">
               {NAV_LINKS.map((item) => (
                 <li key={item.href}>
-                  <a href={item.href} className="nv-navbar__link" onClick={closeMobile}>
+                  <Link to={item.href} className="nv-navbar__link" onClick={closeMobile}>
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -60,14 +60,14 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
             </span>
           </div>
           <div>
-            <span className="nv-card-item__metric-label">Current Utilization</span>
+            <span className="nv-card-item__metric-label">Limit used</span>
             <span className="nv-card-item__metric-value tabular-nums">{utilizationPct}%</span>
           </div>
         </div>
 
         <div className="nv-util-bar">
           <div className="nv-util-bar__labels">
-            <span>Balance used (demo): {formatCurrency(usedAmount)}</span>
+            <span>Amount used (demo): {formatCurrency(usedAmount)}</span>
             <span>{utilizationPct}% of limit</span>
           </div>
           <div
@@ -76,7 +76,7 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
             aria-valuenow={utilizationPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`Credit utilization ${utilizationPct} percent`}
+            aria-label={`Limit used ${utilizationPct} percent`}
           >
             <div className="nv-util-bar__fill" style={{ width: `${utilizationPct}%` }} />
           </div>
@@ -89,30 +89,30 @@ function CardSummaryItem({ card, holderName = 'CARDHOLDER' }) {
               <span>{card.network}</span>
             </div>
             <div>
-              <span className="nv-card-item__metric-label">Issued Date</span>
+              <span className="nv-card-item__metric-label">Issued on</span>
               <span>{card.issuedDate}</span>
             </div>
             <div>
-              <span className="nv-card-item__metric-label">Billing Cycle</span>
+              <span className="nv-card-item__metric-label">Bill date</span>
               <span>{card.billingCycle}</span>
             </div>
             <div>
-              <span className="nv-card-item__metric-label">Reward Tier</span>
+              <span className="nv-card-item__metric-label">Rewards</span>
               <span>{card.rewardTier}</span>
             </div>
             <div>
-              <span className="nv-card-item__metric-label">Application Ref</span>
+              <span className="nv-card-item__metric-label">Application number</span>
               <span>{card.applicationId}</span>
             </div>
             <div>
-              <span className="nv-card-item__metric-label">Security Note</span>
+              <span className="nv-card-item__metric-label">Safety note</span>
               <span>
                 <ShieldCheck
                   size={12}
                   style={{ display: 'inline', verticalAlign: '-2px', marginRight: '3px' }}
                   aria-hidden="true"
                 />
-                Full PAN &amp; CVV hidden
+                Card number &amp; CVV hidden
               </span>
             </div>
           </div>

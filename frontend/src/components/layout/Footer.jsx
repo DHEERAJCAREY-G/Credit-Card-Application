@@ -50,19 +50,13 @@ function Footer() {
 
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.title}>
-              <h3 className="nv-footer__heading">{column.title}</h3>
+              <h2 className="nv-footer__heading">{column.title}</h2>
               <ul className="nv-footer__list">
                 {column.links.map((item) => (
                   <li key={item.label}>
-                    {item.to ? (
-                      <Link to={item.to} className="nv-footer__link">
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <a href={item.href} className="nv-footer__link">
-                        {item.label}
-                      </a>
-                    )}
+                    <Link to={item.to || item.href} className="nv-footer__link">
+                      {item.label}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import DashboardLayout from '../layouts/DashboardLayout'
 import PublicLayout from '../layouts/PublicLayout'
@@ -25,9 +26,27 @@ import PublicOnlyRoute from './PublicOnlyRoute'
  * - Login & signup redirect authenticated users to /dashboard.
  * - Dashboard, profile, apply, tracking, cards, and PIN setup require authentication.
  */
+function ScrollToHash() {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' })
+        return
+      }
+    }
+    window.scrollTo({ top: 0 })
+  }, [pathname, hash])
+
+  return null
+}
+
 function AppRouter() {
   return (
     <BrowserRouter>
+      <ScrollToHash />
       <Routes>
         {/* Public routes */}
         <Route element={<PublicLayout />}>

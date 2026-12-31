@@ -1,7 +1,7 @@
 .nv-toast-stack {
   position: fixed;
+  top: calc(var(--navbar-height) + var(--space-3));
   right: var(--space-5);
-  bottom: var(--space-5);
   z-index: calc(var(--z-modal) + 5);
   display: flex;
   flex-direction: column;
@@ -104,9 +104,10 @@
 
 @media (max-width: 540px) {
   .nv-toast-stack {
+    top: calc(var(--navbar-height) + var(--space-2));
     right: var(--space-4);
     left: var(--space-4);
-    bottom: var(--space-4);
+    bottom: auto;
     width: auto;
   }
 }
